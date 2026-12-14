@@ -1,0 +1,160 @@
+{
+  "image": "examples\\03_green_coat.jpg",
+  "image_name": "03_green_coat.jpg",
+  "image_size": {
+    "width": 1200,
+    "height": 1798
+  },
+  "device": "cpu",
+  "models": {
+    "detector": "torchvision Faster R-CNN ResNet-50 FPN",
+    "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
+    "detector_metrics": {
+      "COCO-val2017": {
+        "box_map": 37.0
+      }
+    },
+    "segmenter": "torchvision DeepLabV3 ResNet-50",
+    "segmenter_weights": "DeepLabV3_ResNet50_Weights.COCO_WITH_VOC_LABELS_V1",
+    "segmenter_metrics": {
+      "COCO-val2017-VOC-labels": {
+        "miou": 66.4,
+        "pixel_acc": 92.4
+      }
+    }
+  },
+  "settings": {
+    "score_threshold": 0.5,
+    "relevant_only": true,
+    "max_objects": 20,
+    "split_ratio": 0.55
+  },
+  "detections": [
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.7583,
+      "box_xyxy": [
+        290.13,
+        218.22,
+        948.55,
+        1798.0
+      ]
+    }
+  ],
+  "detection_count": 1,
+  "segmentation": {
+    "class_name": "person",
+    "class_index": 15,
+    "mask_ratio": 0.2992,
+    "mask_confidence": 0.8234,
+    "mask_bbox_xyxy": [
+      337,
+      270,
+      1008,
+      1786
+    ]
+  },
+  "analysis": {
+    "mask_ratio": 0.2992,
+    "bbox_xyxy": [
+      337,
+      270,
+      1008,
+      1786
+    ],
+    "split_y": 1104,
+    "split_ratio": 0.55,
+    "head_trim": 0.1,
+    "foot_trim": 0.05,
+    "upper_span_y": [
+      422,
+      1104
+    ],
+    "lower_span_y": [
+      1104,
+      1710
+    ],
+    "upper": {
+      "pixel_count": 306634,
+      "dominant_colors": [
+        {
+          "name": "深绿色",
+          "hex": "#182E26",
+          "rgb": [
+            24,
+            46,
+            38
+          ],
+          "ratio": 0.499
+        },
+        {
+          "name": "绿色",
+          "hex": "#488369",
+          "rgb": [
+            72,
+            131,
+            105
+          ],
+          "ratio": 0.2875
+        },
+        {
+          "name": "绿色",
+          "hex": "#98BCA0",
+          "rgb": [
+            152,
+            188,
+            160
+          ],
+          "ratio": 0.2135
+        }
+      ]
+    },
+    "lower": {
+      "pixel_count": 274380,
+      "dominant_colors": [
+        {
+          "name": "黑色",
+          "hex": "#0F281F",
+          "rgb": [
+            15,
+            40,
+            31
+          ],
+          "ratio": 0.4098
+        },
+        {
+          "name": "绿色",
+          "hex": "#2A7055",
+          "rgb": [
+            42,
+            112,
+            85
+          ],
+          "ratio": 0.3585
+        },
+        {
+          "name": "绿色",
+          "hex": "#5EAA89",
+          "rgb": [
+            94,
+            170,
+            137
+          ],
+          "ratio": 0.2317
+        }
+      ]
+    }
+  },
+  "timings_seconds": {
+    "detection": 1.725,
+    "segmentation": 1.567,
+    "analysis": 0.087,
+    "visualization": 0.401,
+    "total": 3.795
+  },
+  "outputs": {
+    "result": "results\\03_green_coat_result.jpg",
+    "panel": "results\\03_green_coat_panel.jpg"
+  }
+}

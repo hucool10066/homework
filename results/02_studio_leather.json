@@ -1,0 +1,160 @@
+{
+  "image": "examples\\02_studio_leather.jpg",
+  "image_name": "02_studio_leather.jpg",
+  "image_size": {
+    "width": 1200,
+    "height": 1800
+  },
+  "device": "cpu",
+  "models": {
+    "detector": "torchvision Faster R-CNN ResNet-50 FPN",
+    "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
+    "detector_metrics": {
+      "COCO-val2017": {
+        "box_map": 37.0
+      }
+    },
+    "segmenter": "torchvision DeepLabV3 ResNet-50",
+    "segmenter_weights": "DeepLabV3_ResNet50_Weights.COCO_WITH_VOC_LABELS_V1",
+    "segmenter_metrics": {
+      "COCO-val2017-VOC-labels": {
+        "miou": 66.4,
+        "pixel_acc": 92.4
+      }
+    }
+  },
+  "settings": {
+    "score_threshold": 0.5,
+    "relevant_only": true,
+    "max_objects": 20,
+    "split_ratio": 0.55
+  },
+  "detections": [
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.9982,
+      "box_xyxy": [
+        233.98,
+        79.45,
+        998.6,
+        1798.53
+      ]
+    }
+  ],
+  "detection_count": 1,
+  "segmentation": {
+    "class_name": "person",
+    "class_index": 15,
+    "mask_ratio": 0.377,
+    "mask_confidence": 0.9563,
+    "mask_bbox_xyxy": [
+      226,
+      95,
+      988,
+      1800
+    ]
+  },
+  "analysis": {
+    "mask_ratio": 0.377,
+    "bbox_xyxy": [
+      226,
+      95,
+      988,
+      1800
+    ],
+    "split_y": 1033,
+    "split_ratio": 0.55,
+    "head_trim": 0.1,
+    "foot_trim": 0.05,
+    "upper_span_y": [
+      266,
+      1033
+    ],
+    "lower_span_y": [
+      1033,
+      1715
+    ],
+    "upper": {
+      "pixel_count": 363663,
+      "dominant_colors": [
+        {
+          "name": "棕色",
+          "hex": "#D1B5AB",
+          "rgb": [
+            209,
+            181,
+            171
+          ],
+          "ratio": 0.4908
+        },
+        {
+          "name": "深灰色",
+          "hex": "#393637",
+          "rgb": [
+            57,
+            54,
+            55
+          ],
+          "ratio": 0.3138
+        },
+        {
+          "name": "棕色",
+          "hex": "#A5897E",
+          "rgb": [
+            165,
+            137,
+            126
+          ],
+          "ratio": 0.1953
+        }
+      ]
+    },
+    "lower": {
+      "pixel_count": 365764,
+      "dominant_colors": [
+        {
+          "name": "深灰色",
+          "hex": "#2E3136",
+          "rgb": [
+            46,
+            49,
+            54
+          ],
+          "ratio": 0.5547
+        },
+        {
+          "name": "深灰色",
+          "hex": "#505458",
+          "rgb": [
+            80,
+            84,
+            88
+          ],
+          "ratio": 0.2838
+        },
+        {
+          "name": "棕色",
+          "hex": "#C9AC9F",
+          "rgb": [
+            201,
+            172,
+            159
+          ],
+          "ratio": 0.1615
+        }
+      ]
+    }
+  },
+  "timings_seconds": {
+    "detection": 1.699,
+    "segmentation": 1.792,
+    "analysis": 0.087,
+    "visualization": 0.443,
+    "total": 4.032
+  },
+  "outputs": {
+    "result": "results\\02_studio_leather_result.jpg",
+    "panel": "results\\02_studio_leather_panel.jpg"
+  }
+}

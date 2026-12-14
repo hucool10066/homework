@@ -1,0 +1,160 @@
+{
+  "image": "examples\\05_outdoor_style.jpg",
+  "image_name": "05_outdoor_style.jpg",
+  "image_size": {
+    "width": 1200,
+    "height": 1800
+  },
+  "device": "cpu",
+  "models": {
+    "detector": "torchvision Faster R-CNN ResNet-50 FPN",
+    "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
+    "detector_metrics": {
+      "COCO-val2017": {
+        "box_map": 37.0
+      }
+    },
+    "segmenter": "torchvision DeepLabV3 ResNet-50",
+    "segmenter_weights": "DeepLabV3_ResNet50_Weights.COCO_WITH_VOC_LABELS_V1",
+    "segmenter_metrics": {
+      "COCO-val2017-VOC-labels": {
+        "miou": 66.4,
+        "pixel_acc": 92.4
+      }
+    }
+  },
+  "settings": {
+    "score_threshold": 0.5,
+    "relevant_only": true,
+    "max_objects": 20,
+    "split_ratio": 0.55
+  },
+  "detections": [
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.9949,
+      "box_xyxy": [
+        365.46,
+        177.29,
+        885.15,
+        1786.97
+      ]
+    }
+  ],
+  "detection_count": 1,
+  "segmentation": {
+    "class_name": "person",
+    "class_index": 15,
+    "mask_ratio": 0.1755,
+    "mask_confidence": 0.9586,
+    "mask_bbox_xyxy": [
+      360,
+      173,
+      879,
+      1722
+    ]
+  },
+  "analysis": {
+    "mask_ratio": 0.1755,
+    "bbox_xyxy": [
+      360,
+      173,
+      879,
+      1722
+    ],
+    "split_y": 1025,
+    "split_ratio": 0.55,
+    "head_trim": 0.1,
+    "foot_trim": 0.05,
+    "upper_span_y": [
+      328,
+      1025
+    ],
+    "lower_span_y": [
+      1025,
+      1645
+    ],
+    "upper": {
+      "pixel_count": 235717,
+      "dominant_colors": [
+        {
+          "name": "黑色",
+          "hex": "#1F1615",
+          "rgb": [
+            31,
+            22,
+            21
+          ],
+          "ratio": 0.4405
+        },
+        {
+          "name": "棕色",
+          "hex": "#714B3C",
+          "rgb": [
+            113,
+            75,
+            60
+          ],
+          "ratio": 0.2852
+        },
+        {
+          "name": "棕色",
+          "hex": "#D5AA98",
+          "rgb": [
+            213,
+            170,
+            152
+          ],
+          "ratio": 0.2743
+        }
+      ]
+    },
+    "lower": {
+      "pixel_count": 104800,
+      "dominant_colors": [
+        {
+          "name": "黑色",
+          "hex": "#1B1819",
+          "rgb": [
+            27,
+            24,
+            25
+          ],
+          "ratio": 0.6153
+        },
+        {
+          "name": "棕色",
+          "hex": "#E8B59D",
+          "rgb": [
+            232,
+            181,
+            157
+          ],
+          "ratio": 0.2323
+        },
+        {
+          "name": "棕色",
+          "hex": "#A57C6B",
+          "rgb": [
+            165,
+            124,
+            107
+          ],
+          "ratio": 0.1523
+        }
+      ]
+    }
+  },
+  "timings_seconds": {
+    "detection": 1.782,
+    "segmentation": 1.761,
+    "analysis": 0.083,
+    "visualization": 0.346,
+    "total": 3.986
+  },
+  "outputs": {
+    "result": "results\\05_outdoor_style_result.jpg",
+    "panel": "results\\05_outdoor_style_panel.jpg"
+  }
+}

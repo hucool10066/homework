@@ -1,0 +1,160 @@
+{
+  "image": "examples\\01_urban_leather.jpg",
+  "image_name": "01_urban_leather.jpg",
+  "image_size": {
+    "width": 1200,
+    "height": 2401
+  },
+  "device": "cpu",
+  "models": {
+    "detector": "torchvision Faster R-CNN ResNet-50 FPN",
+    "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
+    "detector_metrics": {
+      "COCO-val2017": {
+        "box_map": 37.0
+      }
+    },
+    "segmenter": "torchvision DeepLabV3 ResNet-50",
+    "segmenter_weights": "DeepLabV3_ResNet50_Weights.COCO_WITH_VOC_LABELS_V1",
+    "segmenter_metrics": {
+      "COCO-val2017-VOC-labels": {
+        "miou": 66.4,
+        "pixel_acc": 92.4
+      }
+    }
+  },
+  "settings": {
+    "score_threshold": 0.5,
+    "relevant_only": true,
+    "max_objects": 20,
+    "split_ratio": 0.55
+  },
+  "detections": [
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.9986,
+      "box_xyxy": [
+        221.4,
+        631.08,
+        801.67,
+        1981.44
+      ]
+    }
+  ],
+  "detection_count": 1,
+  "segmentation": {
+    "class_name": "person",
+    "class_index": 15,
+    "mask_ratio": 0.1275,
+    "mask_confidence": 0.9494,
+    "mask_bbox_xyxy": [
+      222,
+      646,
+      798,
+      1990
+    ]
+  },
+  "analysis": {
+    "mask_ratio": 0.1275,
+    "bbox_xyxy": [
+      222,
+      646,
+      798,
+      1990
+    ],
+    "split_y": 1385,
+    "split_ratio": 0.55,
+    "head_trim": 0.1,
+    "foot_trim": 0.05,
+    "upper_span_y": [
+      780,
+      1385
+    ],
+    "lower_span_y": [
+      1385,
+      1923
+    ],
+    "upper": {
+      "pixel_count": 197742,
+      "dominant_colors": [
+        {
+          "name": "黑色",
+          "hex": "#161512",
+          "rgb": [
+            22,
+            21,
+            18
+          ],
+          "ratio": 0.7208
+        },
+        {
+          "name": "棕色",
+          "hex": "#5F5246",
+          "rgb": [
+            95,
+            82,
+            70
+          ],
+          "ratio": 0.1783
+        },
+        {
+          "name": "棕色",
+          "hex": "#E1BCA4",
+          "rgb": [
+            225,
+            188,
+            164
+          ],
+          "ratio": 0.1008
+        }
+      ]
+    },
+    "lower": {
+      "pixel_count": 133619,
+      "dominant_colors": [
+        {
+          "name": "黑色",
+          "hex": "#12120F",
+          "rgb": [
+            18,
+            18,
+            15
+          ],
+          "ratio": 0.644
+        },
+        {
+          "name": "棕色",
+          "hex": "#E2BAA0",
+          "rgb": [
+            226,
+            186,
+            160
+          ],
+          "ratio": 0.2175
+        },
+        {
+          "name": "棕色",
+          "hex": "#7F6A5A",
+          "rgb": [
+            127,
+            106,
+            90
+          ],
+          "ratio": 0.1385
+        }
+      ]
+    }
+  },
+  "timings_seconds": {
+    "detection": 1.527,
+    "segmentation": 2.219,
+    "analysis": 0.107,
+    "visualization": 0.445,
+    "total": 4.33
+  },
+  "outputs": {
+    "result": "results\\01_urban_leather_result.jpg",
+    "panel": "results\\01_urban_leather_panel.jpg"
+  }
+}

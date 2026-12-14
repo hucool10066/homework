@@ -1,0 +1,193 @@
+{
+  "image": "examples\\04_flowing_gown.jpg",
+  "image_name": "04_flowing_gown.jpg",
+  "image_size": {
+    "width": 1200,
+    "height": 1800
+  },
+  "device": "cpu",
+  "models": {
+    "detector": "torchvision Faster R-CNN ResNet-50 FPN",
+    "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
+    "detector_metrics": {
+      "COCO-val2017": {
+        "box_map": 37.0
+      }
+    },
+    "segmenter": "torchvision DeepLabV3 ResNet-50",
+    "segmenter_weights": "DeepLabV3_ResNet50_Weights.COCO_WITH_VOC_LABELS_V1",
+    "segmenter_metrics": {
+      "COCO-val2017-VOC-labels": {
+        "miou": 66.4,
+        "pixel_acc": 92.4
+      }
+    }
+  },
+  "settings": {
+    "score_threshold": 0.5,
+    "relevant_only": true,
+    "max_objects": 20,
+    "split_ratio": 0.55
+  },
+  "detections": [
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.9694,
+      "box_xyxy": [
+        319.77,
+        84.25,
+        1019.73,
+        1729.22
+      ]
+    },
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.6993,
+      "box_xyxy": [
+        416.63,
+        108.7,
+        887.05,
+        1127.56
+      ]
+    },
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.5297,
+      "box_xyxy": [
+        725.47,
+        62.53,
+        967.42,
+        1104.44
+      ]
+    },
+    {
+      "label": "person",
+      "label_zh": "人物",
+      "score": 0.5138,
+      "box_xyxy": [
+        642.64,
+        27.01,
+        1171.54,
+        1475.98
+      ]
+    }
+  ],
+  "detection_count": 4,
+  "segmentation": {
+    "class_name": "person",
+    "class_index": 15,
+    "mask_ratio": 0.3025,
+    "mask_confidence": 0.8581,
+    "mask_bbox_xyxy": [
+      323,
+      129,
+      1043,
+      1731
+    ]
+  },
+  "analysis": {
+    "mask_ratio": 0.3025,
+    "bbox_xyxy": [
+      323,
+      129,
+      1043,
+      1731
+    ],
+    "split_y": 1010,
+    "split_ratio": 0.55,
+    "head_trim": 0.1,
+    "foot_trim": 0.05,
+    "upper_span_y": [
+      289,
+      1010
+    ],
+    "lower_span_y": [
+      1010,
+      1651
+    ],
+    "upper": {
+      "pixel_count": 295759,
+      "dominant_colors": [
+        {
+          "name": "橙色",
+          "hex": "#BF5E2E",
+          "rgb": [
+            191,
+            94,
+            46
+          ],
+          "ratio": 0.3913
+        },
+        {
+          "name": "棕色",
+          "hex": "#D7AD8B",
+          "rgb": [
+            215,
+            173,
+            139
+          ],
+          "ratio": 0.358
+        },
+        {
+          "name": "棕色",
+          "hex": "#6E2C15",
+          "rgb": [
+            110,
+            44,
+            21
+          ],
+          "ratio": 0.2507
+        }
+      ]
+    },
+    "lower": {
+      "pixel_count": 308483,
+      "dominant_colors": [
+        {
+          "name": "棕色",
+          "hex": "#7C3920",
+          "rgb": [
+            124,
+            57,
+            32
+          ],
+          "ratio": 0.359
+        },
+        {
+          "name": "棕色",
+          "hex": "#CC9D76",
+          "rgb": [
+            204,
+            157,
+            118
+          ],
+          "ratio": 0.3367
+        },
+        {
+          "name": "棕色",
+          "hex": "#E4C5A6",
+          "rgb": [
+            228,
+            197,
+            166
+          ],
+          "ratio": 0.3043
+        }
+      ]
+    }
+  },
+  "timings_seconds": {
+    "detection": 1.662,
+    "segmentation": 1.56,
+    "analysis": 0.098,
+    "visualization": 0.436,
+    "total": 3.77
+  },
+  "outputs": {
+    "result": "results\\04_flowing_gown_result.jpg",
+    "panel": "results\\04_flowing_gown_panel.jpg"
+  }
+}
