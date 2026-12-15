@@ -1,6 +1,8 @@
 # 时尚图像服装检测与解析演示系统
 
 > 《时尚智能》课程论文配套项目 · 基于 torchvision 预训练模型的轻量级演示系统
+>
+> 公开仓库：<https://github.com/hucool10066/homework>
 
 输入一张时尚图片，系统同时完成 **人物/配饰检测** 与 **人体前景分割**，再把检测框、分割区域、主色统计和元数据融合为可视化的结果。项目提供命令行批量处理、Gradio Web 交互界面以及 Python / Notebook 内嵌可视化，不训练新模型，重点是把课堂上的 Faster R-CNN、DeepLabV3 与 PyTorch 示例整合成一个可复现、可演示、可分析的完整系统。
 
@@ -63,8 +65,8 @@
 ## 安装
 
 ```bash
-git clone <your-repo-url>
-cd fashion-vision-demo
+git clone https://github.com/hucool10066/homework.git
+cd homework
 python -m venv .venv
 
 # Windows
@@ -250,23 +252,15 @@ fashion-vision-demo/
 - 增加属性分类头（颜色、图案、材质、风格），并在现有 Gradio 界面上加入批量上传、历史记录和属性筛选。
 - 使用 ONNX / TensorRT / 半精度量化降低推理延迟。
 
-## 发布到 GitHub
+## 项目仓库
 
-本项目已按公开仓库结构整理，但**公开仓库链接需要由作者本人创建**。推荐步骤：
+本项目已托管在 GitHub：<https://github.com/hucool10066/homework>
 
-1. 在 GitHub 新建一个 **Public** 仓库，例如 `fashion-vision-demo`，不要勾选初始化 README。
-2. 在本目录执行：
+项目的代码、README、依赖清单、5 张示例图片和运行结果位于仓库根目录。更新本地代码可执行：
 
 ```bash
-git init
-git add .
-git commit -m "feat: add fashion detection and parsing demo"
-git branch -M main
-git remote add origin https://github.com/<your-account>/fashion-vision-demo.git
-git push -u origin main
+git pull
 ```
-
-3. 把仓库 URL 补到课程论文、PPT 和本 README 的课程提交信息中。
 
 ## 图片与授权
 
