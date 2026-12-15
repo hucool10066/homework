@@ -2,7 +2,7 @@
 
 > 《时尚智能》课程论文配套项目 · 基于 torchvision 预训练模型的轻量级演示系统
 
-输入一张时尚图片，系统同时完成 **人物/配饰检测** 与 **人体前景分割**，再把检测框、分割区域、主色统计和元数据融合为可视化的结果。项目不训练新模型，重点是把课堂上的 Faster R-CNN、DeepLabV3 与 PyTorch 示例整合成一个可复现、可演示、可分析的完整系统。
+输入一张时尚图片，系统同时完成 **人物/配饰检测** 与 **人体前景分割**，再把检测框、分割区域、主色统计和元数据融合为可视化的结果。项目提供命令行批量处理和 Gradio Web 交互界面，不训练新模型，重点是把课堂上的 Faster R-CNN、DeepLabV3 与 PyTorch 示例整合成一个可复现、可演示、可分析的完整系统。
 
 ![批量演示结果](results/gallery.jpg)
 
@@ -13,6 +13,7 @@
 - **服装主色统计**：对上/下身区域做确定性的 k-means 颜色聚类，输出主色名称、十六进制颜色与占比，写入 JSON。
 - **多层次可视化**：单张融合图、2×2 对比面板（原图 / 检测 / 分割 / 融合）、批量总览画廊。
 - **可批量运行**：支持单图或整目录处理，自动生成 `result.jpg`、`panel.jpg`、`*.json` 与 `gallery.jpg`。
+- **Web 可视化界面**：Gradio 页面支持上传/示例图片、阈值滑杆、分割比例滑杆、结果切换和文件下载。
 - **CPU 可运行**：无需 GPU 即可完成 5 张图片的演示；有 CUDA 时会自动切换。
 
 ## 演示结果
@@ -50,12 +51,13 @@
 
 ## 环境要求
 
-- Python 3.9 及以上，已在 Python 3.11 测试
+- Python 3.10 及以上（Web 界面依赖 Gradio 6；仅命令行模式 Python 3.9+ 也可），已在 Python 3.11 测试
 - PyTorch 2.0+ / torchvision 0.15+
 - NumPy、Pillow
+- Gradio 6+（仅 Web 界面需要）
 - 操作系统：Windows 10/11、Linux 或 macOS 均可；中文字体用于结果图上的中文标注，找不到时会回退到 Pillow 默认字体
 
-本机实测版本：Python 3.11、torch 2.15.0+cpu、torchvision 0.29.2+cpu、NumPy 2.4.6、Pillow 10.0.1。
+本机实测版本：Python 3.11、torch 2.15.0+cpu、torchvision 0.29.2+cpu、NumPy 2.4.6、Pillow 10.0.1、Gradio 6.33.0。
 
 ## 安装
 
@@ -77,7 +79,11 @@ pip install -r requirements.txt
 ```bash
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install numpy Pillow
+# 如需运行 Web 界面，再安装 Gradio
+pip install "gradio>=6.0"
 ```
+
+> 只跑命令行时，安装 `torch`、`torchvision`、`numpy`、`Pillow` 即可；Web 界面还需要 `gradio`。`requirements.txt` 已包含全部依赖，直接执行 `pip install -r requirements.txt` 最省事。
 
 ### 预训练权重
 
@@ -88,7 +94,37 @@ pip install numpy Pillow
 
 缓存目录为 `~/.cache/torch/hub/checkpoints`（Windows 为 `C:\Users\<用户名>\.cache\torch\hub\checkpoints`）。下载完成后即可离线运行。
 
-## 快速开始
+## Web 可视化界面（Gradio）
+
+![Web 可视化界面](assets/web_demo_screenshot.png)
+
+推荐用 Web 界面进行课堂演示：
+
+```bash
+python app.py
+# 然后在浏览器打开 http://127.0.0.1:7860
+```
+
+Windows 下也可以双击项目根目录的 `run_web_demo.bat`。
+
+- 首次打开页面会自动载入 01 号示例图并生成一次结果，便于确认环境正常。
+- 支持上传图片、粘贴图片，或点击 5 张示例图片载入。
+- 可以调整检测分数阈值、上身/下身分界比例，以及是否只保留时尚相关类别。
+- 右侧可以切换融合结果、2×2 对比面板、检测/分割、JSON 元数据和结果文件下载。
+- 结果文件保存在 `web_outputs/`（该目录已加入 `.gitignore`）。
+- 如果只需要命令行流程，可跳过 Gradio 相关功能，直接执行下面的命令。
+
+常用启动参数：
+
+| 参数 | 默认值 | 说明 |
+| --- | --- | --- |
+| `--host` | `127.0.0.1` | 监听地址；需要局域网访问时可改为 `0.0.0.0` |
+| `--port` | `7860` | 端口 |
+| `--device` | `auto` | `auto` / `cpu` / `cuda` |
+| `--share` | 关闭 | 生成临时 Gradio 公网分享链接（需要网络） |
+| `--inbrowser` | 关闭 | 启动后自动打开默认浏览器 |
+
+## 命令行演示
 
 处理 `examples/` 中全部图片：
 
@@ -141,11 +177,13 @@ JSON 字段包括：`image_size`、`detections`、`segmentation`、`analysis`、
 
 ```text
 fashion-vision-demo/
+├─ app.py                          # Gradio Web 可视化界面入口
 ├─ fashion_demo.py                 # 命令行入口
+├─ run_web_demo.bat                # Windows 下启动 Web 界面的快捷脚本
 ├─ requirements.txt
 ├─ README.md
 ├─ LICENSE
-├─ assets/                         # 系统流程图、README 配图
+├─ assets/                         # 系统流程图、Web 界面截图等素材
 ├─ examples/                       # 5 张示例服装图片 + SOURCES.md
 ├─ results/                        # 已运行的示例结果（可直接查看）
 ├─ tools/                          # 生成流程图的辅助脚本
@@ -180,7 +218,7 @@ fashion-vision-demo/
 - 换用 Fashionpedia / DeepFashion2 / ModaNet 上训练的检测与人体解析模型（如 Mask R-CNN、SegFormer 人体解析）。
 - 用姿态关键点定位腰线，替代固定 55% 的几何切分。
 - 引入零样本检测或开放词汇模型（如 Grounding DINO / OWL-ViT），支持“红色连衣裙”“白色球鞋”等文本查询。
-- 增加属性分类头（颜色、图案、材质、风格）与 Gradio/Streamlit 交互界面。
+- 增加属性分类头（颜色、图案、材质、风格），并在现有 Gradio 界面上加入批量上传、历史记录和属性筛选。
 - 使用 ONNX / TensorRT / 半精度量化降低推理延迟。
 
 ## 发布到 GitHub
