@@ -2,7 +2,7 @@
 
 > 《时尚智能》课程论文配套项目 · 基于 torchvision 预训练模型的轻量级演示系统
 
-输入一张时尚图片，系统同时完成 **人物/配饰检测** 与 **人体前景分割**，再把检测框、分割区域、主色统计和元数据融合为可视化的结果。项目提供命令行批量处理和 Gradio Web 交互界面，不训练新模型，重点是把课堂上的 Faster R-CNN、DeepLabV3 与 PyTorch 示例整合成一个可复现、可演示、可分析的完整系统。
+输入一张时尚图片，系统同时完成 **人物/配饰检测** 与 **人体前景分割**，再把检测框、分割区域、主色统计和元数据融合为可视化的结果。项目提供命令行批量处理、Gradio Web 交互界面以及 Python / Notebook 内嵌可视化，不训练新模型，重点是把课堂上的 Faster R-CNN、DeepLabV3 与 PyTorch 示例整合成一个可复现、可演示、可分析的完整系统。
 
 ![批量演示结果](results/gallery.jpg)
 
@@ -14,6 +14,7 @@
 - **多层次可视化**：单张融合图、2×2 对比面板（原图 / 检测 / 分割 / 融合）、批量总览画廊。
 - **可批量运行**：支持单图或整目录处理，自动生成 `result.jpg`、`panel.jpg`、`*.json` 与 `gallery.jpg`。
 - **Web 可视化界面**：Gradio 页面支持上传/示例图片、阈值滑杆、分割比例滑杆、结果切换和文件下载。
+- **代码内嵌可视化**：`show_demo()` 函数和 `demo_inline.py` 可在 Python / Jupyter 中直接显示 2×2 结果图，不依赖网页。
 - **CPU 可运行**：无需 GPU 即可完成 5 张图片的演示；有 CUDA 时会自动切换。
 
 ## 演示结果
@@ -51,13 +52,13 @@
 
 ## 环境要求
 
-- Python 3.10 及以上（Web 界面依赖 Gradio 6；仅命令行模式 Python 3.9+ 也可），已在 Python 3.11 测试
+- Python 3.10 及以上（Web 界面依赖 Gradio 6；仅命令行或代码内嵌模式 Python 3.9+ 也可），已在 Python 3.11 测试
 - PyTorch 2.0+ / torchvision 0.15+
-- NumPy、Pillow
+- NumPy、Pillow、Matplotlib（代码内嵌可视化需要）
 - Gradio 6+（仅 Web 界面需要）
 - 操作系统：Windows 10/11、Linux 或 macOS 均可；中文字体用于结果图上的中文标注，找不到时会回退到 Pillow 默认字体
 
-本机实测版本：Python 3.11、torch 2.15.0+cpu、torchvision 0.29.2+cpu、NumPy 2.4.6、Pillow 10.0.1、Gradio 6.33.0。
+本机实测版本：Python 3.11、torch 2.15.0+cpu、torchvision 0.29.2+cpu、NumPy 2.4.6、Pillow 10.0.1、Matplotlib 3.10.9、Gradio 6.33.0。
 
 ## 安装
 
@@ -78,12 +79,12 @@ pip install -r requirements.txt
 
 ```bash
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-pip install numpy Pillow
+pip install numpy Pillow matplotlib
 # 如需运行 Web 界面，再安装 Gradio
 pip install "gradio>=6.0"
 ```
 
-> 只跑命令行时，安装 `torch`、`torchvision`、`numpy`、`Pillow` 即可；Web 界面还需要 `gradio`。`requirements.txt` 已包含全部依赖，直接执行 `pip install -r requirements.txt` 最省事。
+> 只跑命令行时，安装 `torch`、`torchvision`、`numpy`、`Pillow` 即可；代码内嵌可视化还需要 `matplotlib`，Web 界面还需要 `gradio`。`requirements.txt` 已包含全部依赖，直接执行 `pip install -r requirements.txt` 最省事。
 
 ### 预训练权重
 
@@ -123,6 +124,33 @@ Windows 下也可以双击项目根目录的 `run_web_demo.bat`。
 | `--device` | `auto` | `auto` / `cpu` / `cuda` |
 | `--share` | 关闭 | 生成临时 Gradio 公网分享链接（需要网络） |
 | `--inbrowser` | 关闭 | 启动后自动打开默认浏览器 |
+
+## 在代码 / Notebook 中直接可视化
+
+![代码内直接可视化示例](assets/inline_demo_example.png)
+
+如果不想打开网页，可以在 Python 或 Jupyter 中直接显示 2×2 对比图：
+
+```python
+from demo_inline import show_demo
+
+result = show_demo("examples/03_green_coat.jpg", device="cpu")
+result["detections"]     # 检测框、类别、分数
+result["mask_ratio"]     # 掩码占比
+result["analysis"]       # 上下身区域主色
+```
+
+Jupyter 通常会自动把 Matplotlib 图显示在单元格下方；如果图形没有内嵌，先执行 `%matplotlib inline`。命令行同样可以使用：
+
+```bash
+python demo_inline.py --input examples/03_green_coat.jpg
+# 只保存图片、不弹出 Matplotlib 窗口
+python demo_inline.py --input examples/03_green_coat.jpg --no-show
+```
+
+- 默认把图保存为 `inline_figures/<图片名>_inline.png`（已加入 `.gitignore`）。
+- 第一次调用会加载模型，后续调用会复用缓存；`--device` 支持 `auto` / `cpu` / `cuda`。
+- `show_demo()` 只依赖 torch、torchvision、NumPy、Pillow 和 Matplotlib，不需要 Gradio；如果环境已经能运行命令行，通常只需补装 Matplotlib。
 
 ## 命令行演示
 
@@ -178,6 +206,7 @@ JSON 字段包括：`image_size`、`detections`、`segmentation`、`analysis`、
 ```text
 fashion-vision-demo/
 ├─ app.py                          # Gradio Web 可视化界面入口
+├─ demo_inline.py                  # Python / Notebook 内嵌可视化入口
 ├─ fashion_demo.py                 # 命令行入口
 ├─ run_web_demo.bat                # Windows 下启动 Web 界面的快捷脚本
 ├─ requirements.txt

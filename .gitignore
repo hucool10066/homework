@@ -11,3 +11,4 @@ Thumbs.db
 *.pt
 *.log
 web_outputs/
+inline_figures/
