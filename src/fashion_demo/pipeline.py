@@ -8,11 +8,10 @@ import time
 from pathlib import Path
 from typing import Any, Iterable
 
-import numpy as np
 from PIL import Image
 
-from .analysis import analyze_person
-from .models import ModelBundle, load_models, run_detection, run_segmentation
+from .analyzer import AnalysisSettings, analyze_image, build_record, seed_everything
+from .models import ModelBundle, load_models
 from .visualize import make_gallery, make_panel, render_result
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
@@ -35,67 +34,42 @@ def process_image(
     image_path: Path,
     output_dir: Path,
     bundle: ModelBundle,
-    score_threshold: float = 0.5,
-    relevant_only: bool = True,
-    max_objects: int = 20,
-    split_ratio: float = 0.55,
+    settings: AnalysisSettings,
     save_panel: bool = True,
     save_json: bool = True,
     quiet: bool = False,
 ) -> dict[str, Any]:
-    """Run the full detection + segmentation + visualization pipeline."""
+    """Run the full detection + segmentation + parsing pipeline on one image."""
     started = time.perf_counter()
     image = Image.open(image_path).convert("RGB")
     stem = image_path.stem
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    t0 = time.perf_counter()
-    detections = run_detection(
-        bundle,
-        image,
-        score_threshold=score_threshold,
-        relevant_only=relevant_only,
-        max_objects=max_objects,
-    )
-    t_detection = time.perf_counter() - t0
-
-    t0 = time.perf_counter()
-    segmentation = run_segmentation(bundle, image)
-    t_segmentation = time.perf_counter() - t0
-    mask = segmentation["mask"]
+    result = analyze_image(bundle, image, settings)
+    mask = result.segmentation["mask"]
     has_mask = bool(mask.any())
 
     t0 = time.perf_counter()
-    rgb = np.asarray(image)
-    analysis = analyze_person(mask, rgb, split_ratio=split_ratio) if has_mask else {
-        "mask_ratio": 0.0,
-        "bbox_xyxy": None,
-        "split_y": None,
-        "split_ratio": split_ratio,
-        "upper": {"pixel_count": 0, "dominant_colors": []},
-        "lower": {"pixel_count": 0, "dominant_colors": []},
-    }
-    t_analysis = time.perf_counter() - t0
-
-    t0 = time.perf_counter()
     detection_image = render_result(
-        image, detections, mask=None, show_boxes=True, show_mask=False
+        image, result.detections, mask=None, show_boxes=True, show_mask=False
     )
     segmentation_image = render_result(
         image,
         detections=None,
         mask=mask,
-        split_ratio=split_ratio,
+        split_ratio=settings.split_ratio,
         show_boxes=False,
         show_mask=has_mask,
+        analysis=result.analysis,
     )
     fusion_image = render_result(
         image,
-        detections,
+        result.detections,
         mask=mask,
-        split_ratio=split_ratio,
+        split_ratio=settings.split_ratio,
         show_boxes=True,
         show_mask=has_mask,
+        analysis=result.analysis,
     )
     result_path = output_dir / f"{stem}_result.jpg"
     fusion_image.save(result_path, quality=95, subsampling=0)
@@ -111,73 +85,54 @@ def process_image(
         )
         panel.save(panel_path, quality=92, subsampling=0)
     t_visualization = time.perf_counter() - t0
-
     elapsed = time.perf_counter() - started
-    record: dict[str, Any] = {
-        "image": str(image_path),
-        "image_name": image_path.name,
-        "image_size": {"width": image.width, "height": image.height},
-        "device": str(bundle.device),
-        "models": {
-            "detector": "torchvision Faster R-CNN ResNet-50 FPN",
-            "detector_weights": str(bundle.detector_weights),
-            "detector_metrics": bundle.detector_weights.meta.get("_metrics", {}),
-            "segmenter": "torchvision DeepLabV3 ResNet-50",
-            "segmenter_weights": str(bundle.segmenter_weights),
-            "segmenter_metrics": bundle.segmenter_weights.meta.get("_metrics", {}),
-        },
-        "settings": {
-            "score_threshold": score_threshold,
-            "relevant_only": relevant_only,
-            "max_objects": max_objects,
-            "split_ratio": split_ratio,
-        },
-        "detections": detections,
-        "detection_count": len(detections),
-        "segmentation": {
-            "class_name": segmentation["class_name"],
-            "class_index": segmentation["class_index"],
-            "mask_ratio": analysis["mask_ratio"],
-            "mask_confidence": segmentation["confidence"],
-            "mask_bbox_xyxy": analysis.get("bbox_xyxy"),
-        },
-        "analysis": analysis,
-        "timings_seconds": {
-            "detection": round(t_detection, 3),
-            "segmentation": round(t_segmentation, 3),
-            "analysis": round(t_analysis, 3),
-            "visualization": round(t_visualization, 3),
-            "total": round(elapsed, 3),
-        },
-        "outputs": {
-            "result": str(result_path),
-            "panel": str(panel_path) if save_panel else None,
-        },
+
+    outputs: dict[str, Any] = {
+        "result": str(result_path),
+        "panel": str(panel_path) if save_panel else None,
     }
+    record = build_record(
+        result,
+        image_name=image_path.name,
+        image_path=str(image_path),
+        outputs=outputs,
+        extra_timings={"visualization": round(t_visualization, 3), "total": round(elapsed, 3)},
+    )
     json_path = output_dir / f"{stem}.json"
     if save_json:
-        json_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         record["outputs"]["json"] = str(json_path)
+        json_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
 
     if not quiet:
         print(
-            f"[done] {image_path.name}: {len(detections)} detection(s), "
-            f"person mask {analysis['mask_ratio']:.1%}, {elapsed:.1f}s -> {result_path}"
+            f"[done] {image_path.name}: {len(result.detections)} detection(s), "
+            f"mask {result.analysis['mask_ratio']:.1%}, {elapsed:.2f}s -> {result_path}"
         )
     return record
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Fashion image detection + person-mask parsing demo (Faster R-CNN + DeepLabV3)."
+        description="Fashion detection + person-mask parsing demo (Faster R-CNN + DeepLabV3 + MediaPipe Pose)."
     )
     parser.add_argument("--input", default="examples", help="Image file or directory (default: examples).")
     parser.add_argument("--output", default="results", help="Output directory (default: results).")
-    parser.add_argument("--score-threshold", type=float, default=0.5, help="Detection score threshold.")
-    parser.add_argument("--split-ratio", type=float, default=0.55, help="Waist split ratio within the person box.")
+    parser.add_argument("--score-threshold", type=float, default=0.4, help="Score floor for adaptive threshold (fixed threshold when adaptive scoring is disabled).")
+    parser.add_argument("--adaptive-ratio", type=float, default=0.7, help="Per-class adaptive threshold = max(ratio * best score, floor).")
+    parser.add_argument("--no-adaptive-score", dest="adaptive_score", action="store_false", help="Use a fixed score threshold instead of adaptive per-class thresholds.")
+    parser.add_argument("--accessory-threshold", type=float, default=0.5, help="Score floor for accessory classes (tie/backpack/handbag/suitcase).")
+    parser.add_argument("--nms-iou", type=float, default=0.35, help="Class-aware NMS IoU threshold.")
+    parser.add_argument("--split-ratio", type=float, default=0.55, help="Fallback waist split ratio when reliable pose hips are unavailable.")
+    parser.add_argument("--input-short-side", type=int, default=520, help="Shared short-side target size for detection and segmentation.")
+    parser.add_argument("--input-max-side", type=int, default=1333, help="Maximum long-side of the shared target size.")
     parser.add_argument("--max-objects", type=int, default=20, help="Maximum number of detections to keep.")
     parser.add_argument("--device", default="auto", help="auto / cpu / cuda.")
     parser.add_argument("--all-classes", action="store_true", help="Show all COCO classes instead of fashion-related ones.")
+    parser.add_argument("--no-pose", dest="use_pose", action="store_false", help="Disable MediaPipe pose waistline and fall back to geometric splitting.")
+    parser.add_argument("--no-skin-filter", dest="use_skin_filter", action="store_false", help="Disable face/limb skin masking before colour clustering.")
+    parser.add_argument("--no-morphology", dest="use_morphology", action="store_false", help="Disable mask closing/opening/largest-component cleanup.")
+    parser.add_argument("--no-fp16", dest="use_amp", action="store_false", help="Disable CUDA FP16 autocast (CPU always runs FP32).")
+    parser.add_argument("--seed", type=int, default=42, help="Global random seed (default: 42).")
     parser.add_argument("--no-panel", action="store_true", help="Do not write 2x2 comparison panels.")
     parser.add_argument("--no-json", action="store_true", help="Do not write per-image JSON files.")
     parser.add_argument("--no-gallery", action="store_true", help="Do not write the batch gallery image.")
@@ -193,6 +148,25 @@ def main(argv: Iterable[str] | None = None) -> int:
     if not images:
         raise SystemExit(f"No images found in: {input_path}")
 
+    seed_everything(args.seed)
+    settings = AnalysisSettings(
+        score_threshold=args.score_threshold,
+        adaptive_score=args.adaptive_score,
+        adaptive_ratio=args.adaptive_ratio,
+        accessory_threshold=args.accessory_threshold,
+        nms_iou=args.nms_iou,
+        relevant_only=not args.all_classes,
+        max_objects=args.max_objects,
+        input_short_side=args.input_short_side,
+        input_max_side=args.input_max_side,
+        use_pose=args.use_pose,
+        use_skin_filter=args.use_skin_filter,
+        use_morphology=args.use_morphology,
+        split_ratio=args.split_ratio,
+        random_state=args.seed,
+        use_amp=args.use_amp,
+    )
+
     print(f"Loading pretrained models on device={args.device} ...")
     bundle = load_models(args.device)
     print(f"Device: {bundle.device}; images: {len(images)}")
@@ -206,10 +180,7 @@ def main(argv: Iterable[str] | None = None) -> int:
                 image_path=image_path,
                 output_dir=output_dir,
                 bundle=bundle,
-                score_threshold=args.score_threshold,
-                relevant_only=not args.all_classes,
-                max_objects=args.max_objects,
-                split_ratio=args.split_ratio,
+                settings=settings,
                 save_panel=not args.no_panel,
                 save_json=not args.no_json,
                 quiet=args.quiet,

@@ -3,6 +3,10 @@ torchvision>=0.15.0
 numpy>=1.24.0
 Pillow>=9.5.0
 matplotlib>=3.7.0
+scipy>=1.10.0
+opencv-contrib-python>=4.8.0
+# Optional keypoint/face stage (Apache-2.0 task models are bundled under models/).
+mediapipe>=0.10.35,<0.11
 
 # Web demo (app.py); Gradio 6 requires Python >= 3.10.
 gradio>=6.0.0

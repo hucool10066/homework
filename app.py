@@ -28,8 +28,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.fashion_demo.analysis import analyze_person
-from src.fashion_demo.models import load_models, run_detection, run_segmentation
+from src.fashion_demo.analyzer import (
+    AnalysisCache,
+    AnalysisSettings,
+    analyze_image,
+    build_record,
+)
+from src.fashion_demo.models import load_models
 from src.fashion_demo.visualize import make_panel, render_result
 
 import gradio as gr
@@ -46,6 +51,7 @@ EXAMPLE_IMAGES = [
 
 _BUNDLE = None
 _INFERENCE_LOCK = threading.Lock()
+_ANALYSIS_CACHE = AnalysisCache(max_entries=6)
 
 
 def ensure_models(device: str = "auto"):
@@ -86,7 +92,8 @@ def build_summary(record: dict, device: str) -> str:
     detections = record["detections"]
     if detections:
         shown = "、".join(
-            f"{item['label_zh']} {item['score']:.3f}" for item in detections[:6]
+            f"{('配饰·' if item.get('role') == 'accessory' else '')}{item['label_zh']} {item['score']:.3f}"
+            for item in detections[:6]
         )
         if len(detections) > 6:
             shown += f" 等 {len(detections)} 个"
@@ -97,38 +104,79 @@ def build_summary(record: dict, device: str) -> str:
     analysis = record["analysis"]
     has_mask = seg["mask_ratio"] > 0
     if has_mask:
+        processing = seg.get("processing", {})
+        cleanup = "已做闭运算 + 空洞填充 + 开运算 + 最大连通域" if processing.get("morphology_applied") else "未做掩码形态学清理"
         mask_line = (
             f"掩码占比 **{seg['mask_ratio'] * 100:.1f}%**，"
-            f"掩码平均置信度 **{seg['mask_confidence']:.3f}**"
+            f"掩码平均置信度 **{seg['mask_confidence']:.3f}**；{cleanup}"
         )
-        upper_colors = color_text(analysis["upper"]["dominant_colors"])
-        lower_colors = color_text(analysis["lower"]["dominant_colors"])
+        upper = analysis["upper"]
+        lower = analysis["lower"]
+        upper_colors = color_text(upper["dominant_colors"])
+        lower_colors = color_text(lower["dominant_colors"])
+        skin = analysis.get("skin_filter", {})
+        skin_note = (
+            f"肤色过滤已启用（上区剔除 {upper.get('skin_removed_ratio', 0) * 100:.1f}%，"
+            f"下区剔除 {lower.get('skin_removed_ratio', 0) * 100:.1f}%）"
+            if skin.get("enabled")
+            else f"肤色过滤未启用（{skin.get('reason', '无可靠人脸/姿态范围')}）"
+        )
         region_lines = [
-            f"- **上身估计区主色**：{upper_colors}",
-            f"- **下身估计区主色**：{lower_colors}",
+            f"- **上身估计区主色（自适应 K={upper.get('k', 0)}）**：{upper_colors}",
+            f"- **下身估计区主色（自适应 K={lower.get('k', 0)}）**：{lower_colors}",
+            f"- **颜色统计**：{skin_note}；统计范围仅限 person 掩码内。",
         ]
+        if analysis.get("pose_used"):
+            region_lines.append(
+                f"- **上下身划分**：MediaPipe 肩/髋关键点（髋线 y={analysis.get('split_y')}，"
+                f"有效分界比例 {analysis.get('effective_split_ratio')}）"
+            )
+        else:
+            region_lines.append(
+                f"- **上下身划分**：关键点不可用，回退固定 {analysis.get('split_ratio', 0.55) * 100:.0f}% 几何分界"
+            )
     else:
         mask_line = "未分割到 person 掩码"
         region_lines = ["- 未生成区域颜色统计（掩码为空）"]
 
-    elapsed = record["timings_seconds"]["total"]
+    timings = record["timings_seconds"]
+    cached_parts = []
+    if timings.get("inference_cached"):
+        cached_parts.append("检测/分割")
+    if timings.get("pose_cached"):
+        cached_parts.append("关键点")
+    cache_note = f"；复用缓存：{'、'.join(cached_parts)}" if cached_parts else ""
+    elapsed = timings["total"]
     return "\n".join(
         [
             "### 本次解析摘要",
             f"- **检测结果**：{len(detections)} 个目标；{shown}",
             f"- **分割结果**：{mask_line}",
             *region_lines,
-            f"- **处理耗时**：{elapsed:.2f} s（设备：{device.upper()}）",
+            f"- **处理耗时**：{elapsed:.2f} s（设备：{device.upper()}{cache_note}）",
         ]
     )
 
 
-def run_demo(image, score_threshold: float, split_ratio: float, relevant_only: bool):
-    """Handle one Gradio request: inference, analysis, saving and UI outputs."""
+def run_demo(
+    image,
+    score_threshold: float,
+    adaptive_ratio: float,
+    nms_iou: float,
+    accessory_threshold: float,
+    split_ratio: float,
+    adaptive_score: bool,
+    relevant_only: bool,
+    use_pose: bool,
+    use_skin_filter: bool,
+):
+    """Handle one Gradio request: cached inference, analysis, saving and UI outputs."""
     if image is None:
         raise gr.Error("请先上传一张时尚图片，或点击下方示例图片。")
+    source_path = None
     try:
         if isinstance(image, (str, Path)):
+            source_path = str(image)
             pil_image = Image.open(image)
         else:
             pil_image = image
@@ -137,45 +185,33 @@ def run_demo(image, score_threshold: float, split_ratio: float, relevant_only: b
         raise gr.Error(f"图片读取失败：{exc}") from exc
 
     score_threshold = float(min(max(score_threshold, 0.1), 0.95))
+    adaptive_ratio = float(min(max(adaptive_ratio, 0.4), 0.95))
+    nms_iou = float(min(max(nms_iou, 0.1), 0.9))
+    accessory_threshold = float(min(max(accessory_threshold, 0.1), 0.95))
     split_ratio = float(min(max(split_ratio, 0.30), 0.75))
 
+    settings = AnalysisSettings(
+        score_threshold=score_threshold,
+        adaptive_score=bool(adaptive_score),
+        adaptive_ratio=adaptive_ratio,
+        accessory_threshold=accessory_threshold,
+        nms_iou=nms_iou,
+        relevant_only=bool(relevant_only),
+        max_objects=20,
+        use_pose=bool(use_pose),
+        use_skin_filter=bool(use_skin_filter),
+        split_ratio=split_ratio,
+    )
     bundle = ensure_models()
     started = time.perf_counter()
     with _INFERENCE_LOCK:
-        t0 = time.perf_counter()
-        detections = run_detection(
-            bundle,
-            pil_image,
-            score_threshold=score_threshold,
-            relevant_only=bool(relevant_only),
-            max_objects=20,
-        )
-        t_detection = time.perf_counter() - t0
-
-        t0 = time.perf_counter()
-        segmentation = run_segmentation(bundle, pil_image)
-        t_segmentation = time.perf_counter() - t0
-        mask = segmentation["mask"]
+        result = analyze_image(bundle, pil_image, settings, cache=_ANALYSIS_CACHE)
+        mask = result.segmentation["mask"]
         has_mask = bool(mask.any())
 
         t0 = time.perf_counter()
-        analysis = (
-            analyze_person(mask, np.asarray(pil_image), split_ratio=split_ratio)
-            if has_mask
-            else {
-                "mask_ratio": 0.0,
-                "bbox_xyxy": None,
-                "split_y": None,
-                "split_ratio": split_ratio,
-                "upper": {"pixel_count": 0, "dominant_colors": []},
-                "lower": {"pixel_count": 0, "dominant_colors": []},
-            }
-        )
-        t_analysis = time.perf_counter() - t0
-
-        t0 = time.perf_counter()
         detection_image = render_result(
-            pil_image, detections, mask=None, show_boxes=True, show_mask=False
+            pil_image, result.detections, mask=None, show_boxes=True, show_mask=False
         )
         segmentation_image = render_result(
             pil_image,
@@ -184,14 +220,16 @@ def run_demo(image, score_threshold: float, split_ratio: float, relevant_only: b
             split_ratio=split_ratio,
             show_boxes=False,
             show_mask=has_mask,
+            analysis=result.analysis,
         )
         fusion_image = render_result(
             pil_image,
-            detections,
+            result.detections,
             mask=mask,
             split_ratio=split_ratio,
             show_boxes=True,
             show_mask=has_mask,
+            analysis=result.analysis,
         )
         panel = make_panel(
             pil_image,
@@ -215,48 +253,24 @@ def run_demo(image, score_threshold: float, split_ratio: float, relevant_only: b
     fusion_image.save(fusion_path, quality=95, subsampling=0)
     panel.save(panel_path, quality=92, subsampling=0)
 
-    record = {
-        "image_size": {"width": pil_image.width, "height": pil_image.height},
-        "device": str(bundle.device),
-        "models": {
-            "detector": "torchvision Faster R-CNN ResNet-50 FPN",
-            "detector_weights": str(bundle.detector_weights),
-            "segmenter": "torchvision DeepLabV3 ResNet-50",
-            "segmenter_weights": str(bundle.segmenter_weights),
-        },
-        "settings": {
-            "score_threshold": score_threshold,
-            "relevant_only": bool(relevant_only),
-            "max_objects": 20,
-            "split_ratio": split_ratio,
-        },
-        "detections": detections,
-        "detection_count": len(detections),
-        "segmentation": {
-            "class_name": "person",
-            "mask_ratio": analysis["mask_ratio"],
-            "mask_confidence": segmentation["confidence"],
-            "mask_bbox_xyxy": analysis.get("bbox_xyxy"),
-        },
-        "analysis": analysis,
-        "timings_seconds": {
-            "detection": round(t_detection, 3),
-            "segmentation": round(t_segmentation, 3),
-            "analysis": round(t_analysis, 3),
-            "visualization": round(t_visualization, 3),
-            "total": round(time.perf_counter() - started, 3),
-        },
-        "outputs": {
-            "detection": str(detection_path),
-            "segmentation": str(segmentation_path),
-            "result": str(fusion_path),
-            "panel": str(panel_path),
-            "json": str(json_path),
-        },
+    outputs = {
+        "detection": str(detection_path),
+        "segmentation": str(segmentation_path),
+        "result": str(fusion_path),
+        "panel": str(panel_path),
+        "json": str(json_path),
     }
+    image_name = Path(source_path).name if source_path else "上传图片"
+    record = build_record(
+        result,
+        image_name=image_name,
+        image_path=source_path or "",
+        outputs=outputs,
+        extra_timings={"visualization": round(t_visualization, 3), "total": round(time.perf_counter() - started, 3)},
+    )
     json_path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     prune_outputs()
-    summary = build_summary(record, str(bundle.device))
+    summary = build_summary(record, result.device)
     files = [str(fusion_path), str(panel_path), str(json_path)]
     return (
         summary,
@@ -338,10 +352,12 @@ HEADER_HTML = """
 <div class="hero">
   <div class="eyebrow">FASHION INTELLIGENCE · COURSE DEMO</div>
   <h1>时尚图像服装检测与解析</h1>
-  <p>上传一张时尚图片，查看检测框、人体掩码、上身/下身估计区与主色统计。所有结果均由本地预训练模型实时生成。</p>
+  <p>上传一张时尚图片，查看检测框、人体掩码、关键点腰线、上身/下身估计区与主色统计。所有结果均由本地预训练模型实时生成。</p>
   <div class="chips">
     <span class="chip">Faster R-CNN</span>
     <span class="chip">DeepLabV3</span>
+    <span class="chip">MediaPipe Pose</span>
+    <span class="chip">自适应阈值 + NMS</span>
     <span class="chip">CPU / CUDA 自动切换</span>
     <span class="chip">结果可下载</span>
   </div>
@@ -350,7 +366,7 @@ HEADER_HTML = """
 
 BOUNDARY_HTML = """
 <div class="boundary">
-  <b>边界说明：</b>DeepLabV3 预训练权重只输出 person 类；这里的“上身/下身”是由掩码外接框按比例得到的几何估计，不是服装部件语义分割。主色统计也可能混入皮肤、头发与背景。
+  <b>边界说明：</b>DeepLabV3 预训练权重只输出 person 类；上/下身优先用 MediaPipe 肩点/髋点关键点划分，关键点不可用时才回退固定比例。它不是服装部件语义分割。主色统计在 person 掩码内排除脸部与四肢的肤色像素；肤色过滤是启发式方法，在极端光线或肤色样衣物上仍可能有误差。
 </div>
 """
 
@@ -373,7 +389,7 @@ def main():
     WEB_OUTPUTS.mkdir(parents=True, exist_ok=True)
 
     # Start with a real processed example so the page is useful immediately.
-    initial = run_demo(str(EXAMPLE_IMAGES[0]), 0.5, 0.55, True)
+    initial = run_demo(str(EXAMPLE_IMAGES[0]), 0.4, 0.7, 0.35, 0.5, 0.55, True, True, True, True)
 
     theme = gr.themes.Soft(
         primary_hue=gr.themes.colors.orange,
@@ -394,19 +410,50 @@ def main():
                 )
                 with gr.Row():
                     score_slider = gr.Slider(
-                        minimum=0.1, maximum=0.95, value=0.5, step=0.05,
-                        label="检测分数阈值",
-                        info="越低越容易检出，也越可能误检",
+                        minimum=0.1, maximum=0.9, value=0.4, step=0.05,
+                        label="检测分数下限",
+                        info="自适应阈值取 max(本类最高分 × 比例, 下限)",
                     )
                     split_slider = gr.Slider(
                         minimum=0.30, maximum=0.75, value=0.55, step=0.01,
-                        label="上身/下身分界比例",
-                        info="距掩码外接框顶部的高度比例",
+                        label="分界比例（关键点回退）",
+                        info="仅在肩/髋关键点不可用时使用",
                     )
                 relevant_checkbox = gr.Checkbox(
                     value=True,
                     label="只保留时尚相关类别（person / tie / backpack / handbag / suitcase）",
                 )
+                with gr.Accordion("高级参数（自适应阈值 / NMS / 关键点 / 肤色）", open=False):
+                    with gr.Row():
+                        adaptive_ratio = gr.Slider(
+                            minimum=0.5, maximum=0.95, value=0.7, step=0.05,
+                            label="自适应阈值比例",
+                            info="阈值 = max(比例 × 本类最高分, 下限)",
+                        )
+                        nms_slider = gr.Slider(
+                            minimum=0.20, maximum=0.60, value=0.35, step=0.05,
+                            label="NMS IoU 阈值",
+                            info="越低越严格，用于去除同一目标的重叠框",
+                        )
+                    with gr.Row():
+                        accessory_slider = gr.Slider(
+                            minimum=0.20, maximum=0.90, value=0.5, step=0.05,
+                            label="配饰分数下限",
+                            info="tie / backpack / handbag / suitcase 单独计算，避免被人物最高分压掉",
+                        )
+                        adaptive_checkbox = gr.Checkbox(
+                            value=True,
+                            label="启用自适应阈值",
+                        )
+                    with gr.Row():
+                        use_pose_checkbox = gr.Checkbox(
+                            value=True,
+                            label="使用 MediaPipe 肩/髋关键点腰线",
+                        )
+                        use_skin_checkbox = gr.Checkbox(
+                            value=True,
+                            label="统计主色前过滤脸部/四肢肤色",
+                        )
                 with gr.Row():
                     run_button = gr.Button("开始解析", variant="primary", scale=2)
                 gr.Examples(
@@ -416,7 +463,7 @@ def main():
                     examples_per_page=5,
                 )
                 gr.HTML(
-                    '<div class="run-note">模型已缓存到本机时，每张图约 4 秒完成检测、分割和可视化。下载文件保存在项目目录的 web_outputs/ 下。</div>'
+                    '<div class="run-note">检测与分割共享 520 短边的统一预处理，支持自适应阈值、按类 NMS 与关键点腰线。模型已缓存时通常 3–5 秒完成一张图；首次运行会额外加载 MediaPipe 模型。重复调整参数会复用同一张图的检测/分割和关键点缓存。下载文件保存在 web_outputs/ 下。</div>'
                 )
             with gr.Column(scale=7, min_width=500):
                 summary = gr.Markdown(value=initial[0])
@@ -453,7 +500,11 @@ def main():
                 gr.HTML(BOUNDARY_HTML)
         run_button.click(
             fn=run_demo,
-            inputs=[image_input, score_slider, split_slider, relevant_checkbox],
+            inputs=[
+                image_input, score_slider, adaptive_ratio, nms_slider, accessory_slider,
+                split_slider, adaptive_checkbox, relevant_checkbox, use_pose_checkbox,
+                use_skin_checkbox,
+            ],
             outputs=[
                 summary, fusion_output, panel_output, detection_output,
                 segmentation_output, json_output, files_output,

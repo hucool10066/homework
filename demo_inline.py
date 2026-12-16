@@ -21,7 +21,6 @@ import time
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib import font_manager
 from PIL import Image
 
@@ -29,12 +28,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.fashion_demo.analysis import analyze_person
-from src.fashion_demo.models import load_models, run_detection, run_segmentation
+from src.fashion_demo.analyzer import AnalysisCache, AnalysisSettings, analyze_image
+from src.fashion_demo.models import load_models
 from src.fashion_demo.pipeline import collect_images
 from src.fashion_demo.visualize import render_result
 
 _BUNDLES = {}
+_ANALYSIS_CACHE = AnalysisCache(max_entries=4)
 
 
 def configure_chinese_font() -> None:
@@ -86,7 +86,7 @@ def _make_figure(original, detection_image, segmentation_image, fusion_image,
     panels = [
         (original, "原始图像"),
         (detection_image, "目标检测（Faster R-CNN）"),
-        (segmentation_image, "语义分割与区域估计（DeepLabV3）"),
+        (segmentation_image, "语义分割与区域估计（DeepLabV3 + Pose）"),
         (fusion_image, "融合结果（检测框 + 人体掩码 + 区域估计）"),
     ]
     for axis, (image, label) in zip(axes.flat, panels):
@@ -100,13 +100,19 @@ def _make_figure(original, detection_image, segmentation_image, fusion_image,
 
 def show_demo(
     image_path,
-    score_threshold: float = 0.5,
+    score_threshold: float = 0.4,
     split_ratio: float = 0.55,
     relevant_only: bool = True,
     device: str = "auto",
     show: bool = True,
     save_dir: str | Path | None = "inline_figures",
     dpi: float = 130,
+    adaptive_ratio: float = 0.7,
+    nms_iou: float = 0.35,
+    accessory_threshold: float = 0.5,
+    adaptive_score: bool = True,
+    use_pose: bool = True,
+    use_skin_filter: bool = True,
 ):
     """Run detection + segmentation and display a ready-to-read 2x2 figure.
 
@@ -119,27 +125,24 @@ def show_demo(
     bundle = get_bundle(device)
     started = time.perf_counter()
 
-    detections = run_detection(
-        bundle,
-        image,
+    settings = AnalysisSettings(
         score_threshold=score_threshold,
+        adaptive_score=adaptive_score,
+        adaptive_ratio=adaptive_ratio,
+        accessory_threshold=accessory_threshold,
+        nms_iou=nms_iou,
         relevant_only=relevant_only,
         max_objects=20,
+        use_pose=use_pose,
+        use_skin_filter=use_skin_filter,
+        split_ratio=split_ratio,
     )
-    segmentation = run_segmentation(bundle, image)
-    mask = segmentation["mask"]
+    result = analyze_image(bundle, image, settings, cache=_ANALYSIS_CACHE)
+    detections = result.detections
+    mask = result.segmentation["mask"]
+    analysis = result.analysis
     has_mask = bool(mask.any())
-    analysis = (
-        analyze_person(mask, np.asarray(image), split_ratio=split_ratio)
-        if has_mask
-        else {
-            "mask_ratio": 0.0,
-            "bbox_xyxy": None,
-            "split_y": None,
-            "upper": {"pixel_count": 0, "dominant_colors": []},
-            "lower": {"pixel_count": 0, "dominant_colors": []},
-        }
-    )
+
     detection_image = render_result(
         image, detections, mask=None, show_boxes=True, show_mask=False
     )
@@ -150,6 +153,7 @@ def show_demo(
         split_ratio=split_ratio,
         show_boxes=False,
         show_mask=has_mask,
+        analysis=analysis,
     )
     fusion_image = render_result(
         image,
@@ -158,10 +162,15 @@ def show_demo(
         split_ratio=split_ratio,
         show_boxes=True,
         show_mask=has_mask,
+        analysis=analysis,
     )
     elapsed = time.perf_counter() - started
     mask_text = f"掩码占比 {analysis['mask_ratio'] * 100:.1f}%"
-    title = f"{path.name}  |  检测 {len(detections)} 个目标  |  {mask_text}  |  {elapsed:.1f} s"
+    region_text = "腰线：关键点" if analysis.get("pose_used") else "腰线：几何回退"
+    title = (
+        f"{path.name}  |  检测 {len(detections)} 个目标  |  {mask_text}  |  "
+        f"{region_text}  |  {elapsed:.1f} s"
+    )
     figure = _make_figure(image, detection_image, segmentation_image, fusion_image, title, dpi=dpi)
 
     saved_path = None
@@ -177,8 +186,11 @@ def show_demo(
         "image": str(path),
         "detections": detections,
         "mask_ratio": analysis["mask_ratio"],
-        "mask_confidence": segmentation["confidence"],
+        "mask_confidence": result.segmentation["confidence"],
         "analysis": analysis,
+        "pose_used": bool(analysis.get("pose_used")),
+        "region_source": analysis.get("region_source"),
+        "settings": settings.to_dict(),
         "elapsed_seconds": round(elapsed, 3),
         "saved_path": str(saved_path) if saved_path else None,
         "figure": figure,
@@ -192,8 +204,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--input", default="examples/03_green_coat.jpg", help="Image file or folder.")
     parser.add_argument("--output", default="inline_figures", help="Where to save the rendered figures.")
-    parser.add_argument("--score-threshold", type=float, default=0.5, help="Detection score threshold.")
-    parser.add_argument("--split-ratio", type=float, default=0.55, help="Upper/lower split ratio.")
+    parser.add_argument("--score-threshold", type=float, default=0.4, help="Score floor for adaptive threshold.")
+    parser.add_argument("--adaptive-ratio", type=float, default=0.7, help="Adaptive threshold = max(ratio * best class score, floor).")
+    parser.add_argument("--no-adaptive-score", dest="adaptive_score", action="store_false", help="Use a fixed threshold instead of adaptive thresholds.")
+    parser.add_argument("--accessory-threshold", type=float, default=0.5, help="Score floor for accessory classes.")
+    parser.add_argument("--nms-iou", type=float, default=0.35, help="Class-aware NMS IoU threshold.")
+    parser.add_argument("--split-ratio", type=float, default=0.55, help="Fallback upper/lower split ratio when pose hips are unavailable.")
+    parser.add_argument("--no-pose", dest="use_pose", action="store_false", help="Disable MediaPipe pose waistline.")
+    parser.add_argument("--no-skin-filter", dest="use_skin_filter", action="store_false", help="Disable face/limb skin masking before colour clustering.")
     parser.add_argument("--device", default="auto", help="auto / cpu / cuda.")
     parser.add_argument("--all-classes", action="store_true", help="Show all COCO classes.")
     parser.add_argument("--dpi", type=float, default=130, help="Figure DPI.")
@@ -218,6 +236,12 @@ def main():
             show=not args.no_show,
             save_dir=args.output,
             dpi=args.dpi,
+            adaptive_ratio=args.adaptive_ratio,
+            nms_iou=args.nms_iou,
+            accessory_threshold=args.accessory_threshold,
+            adaptive_score=args.adaptive_score,
+            use_pose=args.use_pose,
+            use_skin_filter=args.use_skin_filter,
         )
         print(
             f"[done] {path.name}: {len(result['detections'])} detection(s), "

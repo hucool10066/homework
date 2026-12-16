@@ -94,9 +94,11 @@ def draw_boxes(image: Image.Image, detections: Iterable[dict[str, Any]]) -> Imag
     for detection in detections:
         x0, y0, x1, y1 = detection["box_xyxy"]
         label = detection["label"]
+        role = detection.get("role")
         color = BOX_COLORS.get(label, CORAL)
         draw.rectangle((x0, y0, x1, y1), outline=color + (255,), width=line_width)
-        text = f"{detection.get('label_zh', label)} {detection['score']:.2f}"
+        prefix = "配饰·" if role == "accessory" else ""
+        text = f"{prefix}{detection.get('label_zh', label)} {detection['score']:.3f}"
         left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
         chip_w = right - left + 16
         chip_h = bottom - top + 12
@@ -137,7 +139,8 @@ def _overlay_regions(
                 (x0, split_y, x1, split_y), fill=(255, 255, 255, 190), width=2
             )
             label_x = min(max(x1 + 8, 4), max(4, result.width - 120))
-            _draw_chip(draw, (label_x, max(0, y0 + 4)), "上身估计", font, CORAL)
+            upper_start = regions.get("upper_span")[0] if regions.get("upper_span") else y0
+            _draw_chip(draw, (label_x, max(0, upper_start + 4)), "上身估计", font, CORAL)
             _draw_chip(draw, (label_x, max(0, split_y + 6)), "下身估计", font, BLUE)
     return result
 
@@ -152,8 +155,15 @@ def _draw_legend(
     draw = ImageDraw.Draw(canvas, "RGBA")
     font = load_font(max(13, min(canvas.size) // 55), bold=True)
     entries: list[tuple[str, tuple[int, int, int]]] = []
+    detection_list = list(detections)
     if show_boxes:
-        entries.append(("检测框：Faster R-CNN", CORAL))
+        roles = {item.get("role", "other") for item in detection_list}
+        if "primary" in roles or not roles:
+            entries.append(("检测框：人物（Faster R-CNN）", CORAL))
+        if "accessory" in roles:
+            entries.append(("配饰框（单独标记）", CYAN))
+        if "other" in roles:
+            entries.append(("其他目标", YELLOW))
     if show_mask:
         entries.append(("语义分割：DeepLabV3", GREEN))
         entries.append(("上身估计区", CORAL))
@@ -163,7 +173,7 @@ def _draw_legend(
 
     line_height = 30
     margin = 14
-    box_width = 460
+    box_width = 540
     box_height = line_height * len(entries) + margin * 2
     left = margin
     top = max(margin, canvas.height - box_height - margin)
@@ -188,11 +198,25 @@ def render_result(
     show_mask: bool = True,
     show_legend: bool = True,
     show_region_labels: bool = True,
+    analysis: dict[str, Any] | None = None,
 ) -> Image.Image:
-    """Render detection boxes and/or the estimated segmentation overlay."""
+    """Render detection boxes and/or the estimated segmentation overlay.
+
+    When ``analysis`` is supplied, its pose-based (or fallback) upper/lower
+    boundaries are reused so that colour statistics and the overlay agree.
+    """
     detections = list(detections or [])
     if show_mask and mask is not None and mask.any():
-        regions = region_masks(mask, split_ratio=split_ratio)
+        if analysis and analysis.get("split_y") is not None:
+            regions = region_masks(
+                mask,
+                split_ratio=float(analysis.get("split_ratio", split_ratio)),
+                upper_top=analysis["upper_span_y"][0] if analysis.get("upper_span_y") else None,
+                split_y=analysis["split_y"],
+                lower_bottom=analysis["lower_span_y"][1] if analysis.get("lower_span_y") else None,
+            )
+        else:
+            regions = region_masks(mask, split_ratio=split_ratio)
         canvas = _overlay_regions(
             image.convert("RGB"),
             mask,
@@ -205,7 +229,7 @@ def render_result(
     if show_boxes and detections:
         canvas = draw_boxes(canvas, detections)
     if show_legend:
-        canvas = _draw_legend(canvas, show_boxes, show_mask and mask is not None)
+        canvas = _draw_legend(canvas, show_boxes, show_mask and mask is not None and mask.any(), detections)
     return canvas
 
 
@@ -228,7 +252,7 @@ def make_panel(
     cells = [
         (original, "原始图像", "INPUT"),
         (detection_image, "目标检测", "Faster R-CNN"),
-        (segmentation_image, "人体掩码与区域估计", "DeepLabV3"),
+        (segmentation_image, "人体掩码与区域估计", "DeepLabV3 + Pose"),
         (fusion_image, "融合结果", "Detection + Parsing"),
     ]
     outer = 28
@@ -310,7 +334,7 @@ def make_gallery(
     draw.text((outer, outer), title, font=load_font(34, bold=True), fill=INK)
     draw.text(
         (outer, outer + 48),
-        "Faster R-CNN 检测 + DeepLabV3 人体掩码 · 上身/下身区域为几何估计",
+        "Faster R-CNN 检测 + DeepLabV3 人体掩码 · 姿态腰线（不可用时几何回退）",
         font=load_font(18),
         fill=(120, 126, 138),
     )
