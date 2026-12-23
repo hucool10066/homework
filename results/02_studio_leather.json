@@ -5,7 +5,7 @@
     "width": 1200,
     "height": 1800
   },
-  "device": "cpu",
+  "device": "cuda",
   "models": {
     "detector": "torchvision Faster R-CNN ResNet-50 FPN",
     "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
@@ -22,6 +22,9 @@
         "pixel_acc": 92.4
       }
     },
+    "garment_detector": "Ultralytics YOLO11s (Fashionpedia main-27)",
+    "garment_weights": "F:\\Tencent Files\\时尚智能课程作业\\fashion-vision-demo\\models\\fashionpedia_yolo11s.pt",
+    "garment_classes": 27,
     "pose_face": "mediapipe tasks (pose_landmarker_lite + blaze_face_short_range)"
   },
   "settings": {
@@ -43,7 +46,11 @@
     "color_max_k": 4,
     "kmeans_n_init": 10,
     "random_state": 42,
-    "use_amp": true
+    "use_amp": true,
+    "use_garment": true,
+    "garment_threshold": 0.25,
+    "garment_iou": 0.5,
+    "garment_max_det": 30
   },
   "detections": [
     {
@@ -51,15 +58,54 @@
       "label_zh": "人物",
       "score": 0.9973,
       "box_xyxy": [
-        246.05,
-        109.49,
-        1006.91,
-        1791.95
+        246.28,
+        109.48,
+        1006.79,
+        1790.9
       ],
       "role": "primary"
+    },
+    {
+      "label": "skirt",
+      "label_zh": "半身裙",
+      "score": 0.6904,
+      "box_xyxy": [
+        339.24,
+        1252.23,
+        992.17,
+        1793.99
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "dress",
+      "label_zh": "连衣裙",
+      "score": 0.447,
+      "box_xyxy": [
+        336.27,
+        807.42,
+        992.54,
+        1796.89
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "top_t_shirt_sweatshirt",
+      "label_zh": "上衣/T恤/卫衣",
+      "score": 0.4032,
+      "box_xyxy": [
+        342.11,
+        801.11,
+        832.07,
+        1320.64
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
     }
   ],
-  "detection_count": 1,
+  "detection_count": 4,
   "pose": {
     "pose_available": true,
     "face_available": true,
@@ -311,7 +357,7 @@
     "class_name": "person",
     "class_index": 15,
     "mask_ratio": 0.3773,
-    "mask_confidence": 0.9583,
+    "mask_confidence": 0.9582,
     "mask_bbox_xyxy": [
       226,
       95,
@@ -365,36 +411,36 @@
       "reference_y": 179.86,
       "reference_cr": 143.65,
       "reference_cb": 117.78,
-      "skin_pixels": 171476
+      "skin_pixels": 171483
     },
     "upper": {
-      "pixel_count": 381112,
-      "garment_pixel_count": 281450,
+      "pixel_count": 381148,
+      "garment_pixel_count": 281479,
       "skin_removed_ratio": 0.2615,
       "k": 2,
       "dominant_colors": [
         {
           "name": "深灰色",
-          "hex": "#3D3E41",
+          "hex": "#3D3F41",
           "rgb": [
             61,
-            62,
+            63,
             65
           ],
-          "ratio": 0.6557
+          "ratio": 0.6543
         },
         {
           "name": "棕色",
-          "hex": "#CBB0A4",
+          "hex": "#CAB0A4",
           "rgb": [
-            203,
+            202,
             176,
             164
           ],
-          "ratio": 0.3442
+          "ratio": 0.3458
         }
       ],
-      "silhouette": 0.788,
+      "silhouette": 0.7978,
       "skin_fallback": false
     },
     "lower": {
@@ -429,22 +475,24 @@
     }
   },
   "timings_seconds": {
-    "preprocess": 0.017,
-    "detection": 0.659,
-    "segmentation": 1.225,
-    "pose": 0.039,
+    "preprocess": 0.016,
+    "detection": 0.039,
+    "segmentation": 0.041,
+    "garment_detection": 0.032,
+    "garment_cached": false,
+    "pose": 0.038,
     "detection_postprocess": 0.0,
-    "segmentation_postprocess": 0.024,
-    "analysis": 0.641,
-    "raw_inference_wall": 1.902,
+    "segmentation_postprocess": 0.028,
+    "analysis": 0.634,
+    "raw_inference_wall": 0.097,
     "inference_cached": false,
     "pose_cached": false,
-    "total": 2.875,
-    "visualization": 0.258
+    "total": 1.127,
+    "visualization": 0.286
   },
   "outputs": {
-    "result": "results_final\\02_studio_leather_result.jpg",
-    "panel": "results_final\\02_studio_leather_panel.jpg",
-    "json": "results_final\\02_studio_leather.json"
+    "result": "results\\02_studio_leather_result.jpg",
+    "panel": "results\\02_studio_leather_panel.jpg",
+    "json": "results\\02_studio_leather.json"
   }
 }

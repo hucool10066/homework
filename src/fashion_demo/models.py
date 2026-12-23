@@ -1,4 +1,4 @@
-"""Model loading and shared inference for Faster R-CNN and DeepLabV3."""
+"""Model loading and shared inference for Faster R-CNN, DeepLabV3 and optional YOLO garments."""
 
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ class ModelBundle:
     detector_weights: Any
     segmenter: torch.nn.Module
     segmenter_weights: Any
+    garment_detector: Any | None = None
 
 
 @dataclass
@@ -85,8 +86,12 @@ def resolve_device(name: str = "auto") -> torch.device:
     return torch.device(name)
 
 
-def load_models(device_name: str = "auto") -> ModelBundle:
-    """Download (first run) and load both pretrained torchvision models."""
+def load_models(
+    device_name: str = "auto",
+    garment_model: str | None = None,
+    use_garment: bool = True,
+) -> ModelBundle:
+    """Download (first run) and load torchvision models plus the optional YOLO garment detector."""
     device = resolve_device(device_name)
 
     detector_weights = FasterRCNN_ResNet50_FPN_Weights.DEFAULT
@@ -97,12 +102,19 @@ def load_models(device_name: str = "auto") -> ModelBundle:
     segmenter = deeplabv3_resnet50(weights=segmenter_weights)
     segmenter = segmenter.to(device).eval()
 
+    garment_detector = None
+    if use_garment:
+        from .garments import load_garment_detector
+
+        garment_detector = load_garment_detector(device, garment_model)
+
     return ModelBundle(
         device=device,
         detector=detector,
         detector_weights=detector_weights,
         segmenter=segmenter,
         segmenter_weights=segmenter_weights,
+        garment_detector=garment_detector,
     )
 
 

@@ -21,6 +21,7 @@ BLUE = (58, 123, 213)
 GREEN = (46, 160, 130)
 CYAN = (24, 151, 166)
 YELLOW = (245, 190, 70)
+VIOLET = (124, 92, 255)
 
 BOX_COLORS = {
     "person": CORAL,
@@ -95,9 +96,21 @@ def draw_boxes(image: Image.Image, detections: Iterable[dict[str, Any]]) -> Imag
         x0, y0, x1, y1 = detection["box_xyxy"]
         label = detection["label"]
         role = detection.get("role")
-        color = BOX_COLORS.get(label, CORAL)
+        color = BOX_COLORS.get(label)
+        if color is None:
+            if role == "garment":
+                color = VIOLET
+            elif role == "accessory":
+                color = CYAN
+            else:
+                color = CORAL
         draw.rectangle((x0, y0, x1, y1), outline=color + (255,), width=line_width)
-        prefix = "配饰·" if role == "accessory" else ""
+        if role == "accessory":
+            prefix = "配饰·"
+        elif role == "garment":
+            prefix = "服装·"
+        else:
+            prefix = ""
         text = f"{prefix}{detection.get('label_zh', label)} {detection['score']:.3f}"
         left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
         chip_w = right - left + 16
@@ -162,6 +175,8 @@ def _draw_legend(
             entries.append(("检测框：人物（Faster R-CNN）", CORAL))
         if "accessory" in roles:
             entries.append(("配饰框（单独标记）", CYAN))
+        if "garment" in roles:
+            entries.append(("服装检测（YOLO11s）", VIOLET))
         if "other" in roles:
             entries.append(("其他目标", YELLOW))
     if show_mask:
@@ -251,7 +266,7 @@ def make_panel(
     """Build a 2x2 comparison panel for reports and slides."""
     cells = [
         (original, "原始图像", "INPUT"),
-        (detection_image, "目标检测", "Faster R-CNN"),
+        (detection_image, "目标检测", "Faster R-CNN + YOLO11s"),
         (segmentation_image, "人体掩码与区域估计", "DeepLabV3 + Pose"),
         (fusion_image, "融合结果", "Detection + Parsing"),
     ]
@@ -297,7 +312,7 @@ def make_panel(
     footer_y = panel_height - footer_height - outer
     left_text = caption if caption else "时尚图像服装检测与解析演示系统"
     draw.text((outer, footer_y), left_text, font=footer_font, fill=(90, 96, 108))
-    right_text = "COCO / PASCAL VOC 预训练 · 课程演示"
+    right_text = "COCO / PASCAL VOC / Fashionpedia · 课程演示"
     bbox = draw.textbbox((0, 0), right_text, font=footer_font)
     draw.text(
         (panel_width - outer - (bbox[2] - bbox[0]), footer_y),
@@ -334,7 +349,7 @@ def make_gallery(
     draw.text((outer, outer), title, font=load_font(34, bold=True), fill=INK)
     draw.text(
         (outer, outer + 48),
-        "Faster R-CNN 检测 + DeepLabV3 人体掩码 · 姿态腰线（不可用时几何回退）",
+        "Faster R-CNN + YOLO11s 服装检测 + DeepLabV3 人体掩码 · 姿态腰线（不可用时几何回退）",
         font=load_font(18),
         fill=(120, 126, 138),
     )

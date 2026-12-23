@@ -5,7 +5,7 @@
     "width": 1200,
     "height": 1800
   },
-  "device": "cpu",
+  "device": "cuda",
   "models": {
     "detector": "torchvision Faster R-CNN ResNet-50 FPN",
     "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
@@ -22,6 +22,9 @@
         "pixel_acc": 92.4
       }
     },
+    "garment_detector": "Ultralytics YOLO11s (Fashionpedia main-27)",
+    "garment_weights": "F:\\Tencent Files\\时尚智能课程作业\\fashion-vision-demo\\models\\fashionpedia_yolo11s.pt",
+    "garment_classes": 27,
     "pose_face": "mediapipe tasks (pose_landmarker_lite + blaze_face_short_range)"
   },
   "settings": {
@@ -43,7 +46,11 @@
     "color_max_k": 4,
     "kmeans_n_init": 10,
     "random_state": 42,
-    "use_amp": true
+    "use_amp": true,
+    "use_garment": true,
+    "garment_threshold": 0.25,
+    "garment_iou": 0.5,
+    "garment_max_det": 30
   },
   "detections": [
     {
@@ -51,15 +58,67 @@
       "label_zh": "人物",
       "score": 0.9997,
       "box_xyxy": [
-        361.05,
-        176.83,
-        876.95,
-        1725.81
+        361.2,
+        177.24,
+        876.88,
+        1725.45
       ],
       "role": "primary"
+    },
+    {
+      "label": "shorts",
+      "label_zh": "短裤",
+      "score": 0.9296,
+      "box_xyxy": [
+        436.49,
+        748.2,
+        737.0,
+        1002.95
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "shoe",
+      "label_zh": "鞋",
+      "score": 0.8849,
+      "box_xyxy": [
+        484.84,
+        1187.26,
+        715.55,
+        1720.2
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "top_t_shirt_sweatshirt",
+      "label_zh": "上衣/T恤/卫衣",
+      "score": 0.6602,
+      "box_xyxy": [
+        406.14,
+        530.3,
+        699.91,
+        759.74
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "shoe",
+      "label_zh": "鞋",
+      "score": 0.4074,
+      "box_xyxy": [
+        478.4,
+        1195.82,
+        606.06,
+        1711.38
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
     }
   ],
-  "detection_count": 1,
+  "detection_count": 5,
   "pose": {
     "pose_available": true,
     "face_available": true,
@@ -311,7 +370,7 @@
     "class_name": "person",
     "class_index": 15,
     "mask_ratio": 0.1755,
-    "mask_confidence": 0.9604,
+    "mask_confidence": 0.9603,
     "mask_bbox_xyxy": [
       360,
       173,
@@ -365,11 +424,11 @@
       "reference_y": 156.29,
       "reference_cr": 152.87,
       "reference_cb": 111.07,
-      "skin_pixels": 115708
+      "skin_pixels": 115707
     },
     "upper": {
-      "pixel_count": 168010,
-      "garment_pixel_count": 106960,
+      "pixel_count": 168006,
+      "garment_pixel_count": 106957,
       "skin_removed_ratio": 0.3634,
       "k": 2,
       "dominant_colors": [
@@ -381,20 +440,20 @@
             36,
             29
           ],
-          "ratio": 0.8717
+          "ratio": 0.8677
         },
         {
           "name": "棕色",
-          "hex": "#D2AEA1",
+          "hex": "#D1AD9F",
           "rgb": [
-            210,
-            174,
-            161
+            209,
+            173,
+            159
           ],
-          "ratio": 0.1283
+          "ratio": 0.1322
         }
       ],
-      "silhouette": 0.7544,
+      "silhouette": 0.7463,
       "skin_fallback": false
     },
     "lower": {
@@ -429,22 +488,24 @@
     }
   },
   "timings_seconds": {
-    "preprocess": 0.018,
-    "detection": 0.647,
-    "segmentation": 1.198,
-    "pose": 0.032,
+    "preprocess": 0.011,
+    "detection": 0.137,
+    "segmentation": 0.071,
+    "garment_detection": 0.02,
+    "garment_cached": false,
+    "pose": 0.028,
     "detection_postprocess": 0.0,
     "segmentation_postprocess": 0.022,
-    "analysis": 0.572,
-    "raw_inference_wall": 1.863,
+    "analysis": 0.596,
+    "raw_inference_wall": 0.219,
     "inference_cached": false,
     "pose_cached": false,
-    "total": 2.736,
-    "visualization": 0.235
+    "total": 1.138,
+    "visualization": 0.241
   },
   "outputs": {
-    "result": "results_final\\05_outdoor_style_result.jpg",
-    "panel": "results_final\\05_outdoor_style_panel.jpg",
-    "json": "results_final\\05_outdoor_style.json"
+    "result": "results\\05_outdoor_style_result.jpg",
+    "panel": "results\\05_outdoor_style_panel.jpg",
+    "json": "results\\05_outdoor_style.json"
   }
 }

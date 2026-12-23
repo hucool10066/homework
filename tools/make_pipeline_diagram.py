@@ -19,6 +19,7 @@ CORAL = "#F27059"
 BLUE = "#3A7BD5"
 GREEN = "#2EA082"
 YELLOW = "#F5BE46"
+VIOLET = "#7C5CFF"
 
 
 def box(ax, x, y, w, h, title, subtitle, color, title_size=15, subtitle_size=10.5):
@@ -67,22 +68,25 @@ def main(slide: bool = False) -> None:
     ax.axis("off")
 
     if not slide:
-        ax.text(3, 58.5, "系统总体流程（优化版）", fontsize=25, fontweight="bold", color=INK)
-        ax.text(3, 54.4, "统一预处理 → 自适应检测/NMS → 掩码形态学清理 → 关键点腰线与肤色感知主色统计",
+        ax.text(3, 58.5, "系统总体流程（含 YOLO11s 服装检测）", fontsize=25, fontweight="bold", color=INK)
+        ax.text(3, 54.4, "统一预处理 → Faster R-CNN / YOLO11s 检测 → 掩码形态学清理 → 关键点腰线与肤色感知主色统计",
                 fontsize=12.5, color="#667085")
 
     # Main boxes
     box(ax, 2, 22, 15, 17, "输入图像", "共享预处理\n短边 520 / 长边 ≤1333", "#667085", 14, 10)
     box(ax, 25, 38, 24, 15, "Faster R-CNN", "ResNet-50 + FPN · COCO\n自适应阈值 + 类内 NMS 0.35", CORAL, 15, 10)
+    box(ax, 25, 23, 24, 11, "YOLO11s 服装检测", "Fashionpedia main-27 · 640\n置信度阈值 + NMS", VIOLET, 13.5, 9.5)
     box(ax, 25, 7, 24, 15, "DeepLabV3", "ResNet-50 + ASPP · VOC\nNEAREST 回原图 · 形态学清理", BLUE, 15, 10)
     box(ax, 56, 7, 20, 15, "姿态与主色解析", "MediaPipe 肩/髋腰线\n肤色过滤 · 自适应 K", GREEN, 14, 10)
-    box(ax, 56, 38, 20, 15, "融合可视化", "人物/配饰角色 · 腰线\n图例、标签与对比面板", YELLOW, 14, 10)
+    box(ax, 56, 38, 20, 15, "融合可视化", "人物/服装/配饰角色 · 腰线\n图例、标签与对比面板", YELLOW, 14, 10)
     box(ax, 83, 22, 14, 17, "结果输出", "result.jpg\npanel.jpg\nJSON 元数据", "#6A5ACD", 14, 10)
 
     # Arrows
     arrow(ax, (17.5, 31), (24.5, 44), color=CORAL)
+    arrow(ax, (17.5, 30), (24.5, 28.5), color=VIOLET)
     arrow(ax, (17.5, 30), (24.5, 16), color=BLUE)
     arrow(ax, (50, 45.5), (55.5, 45.5), color=CORAL)
+    arrow(ax, (50, 29), (55.5, 41), color=VIOLET, rad=0.12)
     arrow(ax, (50, 14.5), (55.5, 14.5), color=BLUE)
     arrow(ax, (77, 16), (88, 21.5), color=GREEN)
     arrow(ax, (66, 22.8), (66, 37.5), color=GREEN)
@@ -90,7 +94,7 @@ def main(slide: bool = False) -> None:
 
     # Stage labels
     ax.text(3, 12.5, "① 读取图像", fontsize=11, color="#667085")
-    ax.text(25, 3.2, "② 统一输入，双分支推理", fontsize=11, color="#667085")
+    ax.text(25, 3.2, "② 统一输入，多模型推理", fontsize=11, color="#667085")
     ax.text(55, 3.2, "③ 关键点腰线、肤色过滤与自适应 K 主色", fontsize=11, color="#667085")
     ax.text(83, 12.5, "④ 保存与复盘", fontsize=11, color="#667085")
 

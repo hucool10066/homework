@@ -85,7 +85,7 @@ def _make_figure(original, detection_image, segmentation_image, fusion_image,
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 11.5), dpi=dpi)
     panels = [
         (original, "原始图像"),
-        (detection_image, "目标检测（Faster R-CNN）"),
+        (detection_image, "目标检测（Faster R-CNN + YOLO11s）"),
         (segmentation_image, "语义分割与区域估计（DeepLabV3 + Pose）"),
         (fusion_image, "融合结果（检测框 + 人体掩码 + 区域估计）"),
     ]
@@ -113,6 +113,8 @@ def show_demo(
     adaptive_score: bool = True,
     use_pose: bool = True,
     use_skin_filter: bool = True,
+    use_garment: bool = True,
+    garment_threshold: float = 0.25,
 ):
     """Run detection + segmentation and display a ready-to-read 2x2 figure.
 
@@ -136,6 +138,8 @@ def show_demo(
         use_pose=use_pose,
         use_skin_filter=use_skin_filter,
         split_ratio=split_ratio,
+        use_garment=use_garment,
+        garment_threshold=garment_threshold,
     )
     result = analyze_image(bundle, image, settings, cache=_ANALYSIS_CACHE)
     detections = result.detections
@@ -214,6 +218,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-skin-filter", dest="use_skin_filter", action="store_false", help="Disable face/limb skin masking before colour clustering.")
     parser.add_argument("--device", default="auto", help="auto / cpu / cuda.")
     parser.add_argument("--all-classes", action="store_true", help="Show all COCO classes.")
+    parser.add_argument("--no-garment", dest="use_garment", action="store_false", help="Disable the Fashionpedia YOLO11s garment detector.")
+    parser.add_argument("--garment-threshold", type=float, default=0.25, help="YOLO11s confidence threshold.")
     parser.add_argument("--dpi", type=float, default=130, help="Figure DPI.")
     parser.add_argument("--no-show", action="store_true", help="Only save, do not open a display window.")
     return parser
@@ -242,6 +248,8 @@ def main():
             adaptive_score=args.adaptive_score,
             use_pose=args.use_pose,
             use_skin_filter=args.use_skin_filter,
+            use_garment=args.use_garment,
+            garment_threshold=args.garment_threshold,
         )
         print(
             f"[done] {path.name}: {len(result['detections'])} detection(s), "

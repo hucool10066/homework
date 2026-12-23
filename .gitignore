@@ -9,6 +9,7 @@ venv/
 Thumbs.db
 *.pth
 *.pt
+!models/fashionpedia_yolo11s.pt
 *.log
 web_outputs/
 inline_figures/

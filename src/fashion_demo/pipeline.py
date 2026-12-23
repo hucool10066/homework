@@ -113,7 +113,7 @@ def process_image(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Fashion detection + person-mask parsing demo (Faster R-CNN + DeepLabV3 + MediaPipe Pose)."
+        description="Fashion detection + person-mask parsing demo (Faster R-CNN + YOLO11s + DeepLabV3 + MediaPipe Pose)."
     )
     parser.add_argument("--input", default="examples", help="Image file or directory (default: examples).")
     parser.add_argument("--output", default="results", help="Output directory (default: results).")
@@ -122,6 +122,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-adaptive-score", dest="adaptive_score", action="store_false", help="Use a fixed score threshold instead of adaptive per-class thresholds.")
     parser.add_argument("--accessory-threshold", type=float, default=0.5, help="Score floor for accessory classes (tie/backpack/handbag/suitcase).")
     parser.add_argument("--nms-iou", type=float, default=0.35, help="Class-aware NMS IoU threshold.")
+    parser.add_argument("--no-garment", dest="use_garment", action="store_false", help="Disable the Fashionpedia YOLO11s garment detector.")
+    parser.add_argument("--garment-threshold", type=float, default=0.25, help="YOLO11s confidence threshold for garment/accessory classes.")
+    parser.add_argument("--garment-iou", type=float, default=0.5, help="YOLO11s NMS IoU threshold.")
+    parser.add_argument("--garment-model", default=None, help="Optional path to a YOLO11s garment checkpoint (overrides the default models/fashionpedia_yolo11s.pt).")
     parser.add_argument("--split-ratio", type=float, default=0.55, help="Fallback waist split ratio when reliable pose hips are unavailable.")
     parser.add_argument("--input-short-side", type=int, default=520, help="Shared short-side target size for detection and segmentation.")
     parser.add_argument("--input-max-side", type=int, default=1333, help="Maximum long-side of the shared target size.")
@@ -165,11 +169,18 @@ def main(argv: Iterable[str] | None = None) -> int:
         split_ratio=args.split_ratio,
         random_state=args.seed,
         use_amp=args.use_amp,
+        use_garment=args.use_garment,
+        garment_threshold=args.garment_threshold,
+        garment_iou=args.garment_iou,
     )
 
     print(f"Loading pretrained models on device={args.device} ...")
-    bundle = load_models(args.device)
+    bundle = load_models(args.device, garment_model=args.garment_model, use_garment=args.use_garment)
     print(f"Device: {bundle.device}; images: {len(images)}")
+    print(
+        "Garment detector: "
+        + (str(bundle.garment_detector.weights_path) if bundle.garment_detector is not None else "disabled")
+    )
 
     records: list[dict[str, Any]] = []
     for index, image_path in enumerate(images, start=1):

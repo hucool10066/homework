@@ -1,6 +1,6 @@
 # 服装检测模型训练（Fashionpedia + YOLO11）
 
-这一目录是 2026-12-23 新增的服装检测训练分支，用来解决主演示系统只能检测 `person` / 少量配饰、不能输出上衣/裙子/鞋包类别的问题。主演示仍使用原来的 torchvision + MediaPipe 管线；本目录已经用 **YOLO11** 训练出第一版服装检测器（5 epochs，held-out test mAP50=0.581），下一步可以再接入 `app.py`。
+这一目录是 2026-12-23 新增的服装检测训练分支，用来解决主演示系统只能检测 `person` / 少量配饰、不能输出上衣/裙子/鞋包类别的问题。已经用 **YOLO11** 训练出第一版服装检测器（5 epochs，held-out test mAP50=0.581），并复制到 `models/fashionpedia_yolo11s.pt` 接入主演示的 `app.py` / `pipeline.py`。
 
 ## 已完成的准备
 
@@ -14,7 +14,7 @@
   - `fashionpedia_main27_test1000.txt`：1000 张测试图的文件名清单；
   - `fashionpedia_main27_test1000_coco.json`：这 1000 张图片的 COCO 格式标注（含 4038 个目标框）；
   - `fashionpedia_main27_classes.json`：27 类映射。
-- **当前状态（2026-12-23）**：已经使用 GPU 完成第一版训练：train 43,384 / val 2,396 / test 1,000，YOLO11s 训练 5 epochs（约 48 分钟）；验证集最佳 mAP50=0.611、mAP50-95=0.493；1000 张 held-out test 上 mAP50=0.581、mAP50-95=0.468。结果表和逐类指标在 `training/results/`，最佳权重在本机 `training/runs/fashionpedia_yolo11s/weights/best.pt`。
+- **当前状态（2026-12-23）**：已经使用 GPU 完成第一版训练：train 43,384 / val 2,396 / test 1,000，YOLO11s 训练 5 epochs（约 48 分钟）；验证集最佳 mAP50=0.611、mAP50-95=0.493；1000 张 held-out test 上 mAP50=0.581、mAP50-95=0.468。结果表和逐类指标在 `training/results/`，权重为 `models/fashionpedia_yolo11s.pt`（训练运行目录 `training/runs/fashionpedia_yolo11s/` 仍保留在本机）。
 
 ## 为什么选择这个数据集和模型
 
@@ -150,13 +150,13 @@ python training\evaluate_yolo.py --weights training\runs\fashionpedia_yolo11s\we
 python training\predict_yolo.py --weights training\runs\fashionpedia_yolo11s\weights\best.pt --source examples --conf 0.25 --save-json training\runs\predict\examples.json
 ```
 
-推理结果图片和 JSON 会写到 `training/runs/predict/predict/`；后续可以把该模型接入 `app.py` 的检测分支。
+推理结果图片和 JSON 会写到 `training/runs/predict/predict/`。该模型已经接入主演示：`app.py` 的“YOLO11s 服装检测”开关和 `pipeline.py` 默认都会加载 `models/fashionpedia_yolo11s.pt`。
 
-## 6. 当前仍未完成的事
+## 6. 后续可继续做的事
 
-1. 把 YOLO 模型接入主演示系统的检测分支；目前 `app.py` 仍使用原来的 Faster R-CNN。
-2. 可选：继续训练更多轮次（本次 5 epochs）或改用 YOLO11m，以获得更高 mAP；当前最佳权重在 `training/runs/fashionpedia_yolo11s/weights/best.pt`。
-3. 训练权重大约 18.3 MB，目前不在 Git 中（`.gitignore` 排除 `*.pt` 和 `training/runs/`）；如果要把权重随仓库分发，需要确认 AGPL-3.0 许可和仓库体积策略。
+1. 继续训练更多轮次（本次 5 epochs）或改用 YOLO11m，以获得更高 mAP。
+2. 为旧 Faster R-CNN 配饰框与 YOLO 服装框做跨模型去重，并把服装框与人物实例绑定。
+3. 权重已经复制到 `models/fashionpedia_yolo11s.pt` 并接入主演示；训练数据、`.venv-train` 和 `training/runs/` 仍保留在本机，不提交 Git。
 
 ## 测试集标注说明
 

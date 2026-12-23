@@ -5,7 +5,7 @@
     "width": 1200,
     "height": 2401
   },
-  "device": "cpu",
+  "device": "cuda",
   "models": {
     "detector": "torchvision Faster R-CNN ResNet-50 FPN",
     "detector_weights": "FasterRCNN_ResNet50_FPN_Weights.COCO_V1",
@@ -22,6 +22,9 @@
         "pixel_acc": 92.4
       }
     },
+    "garment_detector": "Ultralytics YOLO11s (Fashionpedia main-27)",
+    "garment_weights": "F:\\Tencent Files\\时尚智能课程作业\\fashion-vision-demo\\models\\fashionpedia_yolo11s.pt",
+    "garment_classes": 27,
     "pose_face": "mediapipe tasks (pose_landmarker_lite + blaze_face_short_range)"
   },
   "settings": {
@@ -43,7 +46,11 @@
     "color_max_k": 4,
     "kmeans_n_init": 10,
     "random_state": 42,
-    "use_amp": true
+    "use_amp": true,
+    "use_garment": true,
+    "garment_threshold": 0.25,
+    "garment_iou": 0.5,
+    "garment_max_det": 30
   },
   "detections": [
     {
@@ -51,15 +58,67 @@
       "label_zh": "人物",
       "score": 0.9993,
       "box_xyxy": [
-        217.05,
-        640.18,
-        792.03,
-        2032.69
+        216.96,
+        640.8,
+        792.08,
+        2032.62
       ],
       "role": "primary"
+    },
+    {
+      "label": "shoe",
+      "label_zh": "鞋",
+      "score": 0.9286,
+      "box_xyxy": [
+        216.66,
+        1505.25,
+        438.59,
+        1988.98
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "shoe",
+      "label_zh": "鞋",
+      "score": 0.8807,
+      "box_xyxy": [
+        395.0,
+        1473.21,
+        613.84,
+        1965.5
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "jacket",
+      "label_zh": "夹克",
+      "score": 0.6077,
+      "box_xyxy": [
+        363.58,
+        802.12,
+        732.12,
+        1377.05
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
+    },
+    {
+      "label": "shorts",
+      "label_zh": "短裤",
+      "score": 0.5959,
+      "box_xyxy": [
+        507.15,
+        1116.03,
+        800.17,
+        1353.6
+      ],
+      "role": "garment",
+      "source": "fashionpedia_yolo11s"
     }
   ],
-  "detection_count": 1,
+  "detection_count": 5,
   "pose": {
     "pose_available": true,
     "face_available": false,
@@ -361,8 +420,8 @@
       "skin_pixels": 42173
     },
     "upper": {
-      "pixel_count": 128619,
-      "garment_pixel_count": 128486,
+      "pixel_count": 128623,
+      "garment_pixel_count": 128490,
       "skin_removed_ratio": 0.001,
       "k": 2,
       "dominant_colors": [
@@ -374,7 +433,7 @@
             21,
             18
           ],
-          "ratio": 0.817
+          "ratio": 0.8158
         },
         {
           "name": "棕色",
@@ -384,27 +443,27 @@
             85,
             74
           ],
-          "ratio": 0.183
+          "ratio": 0.1842
         }
       ],
-      "silhouette": 0.7114,
+      "silhouette": 0.7194,
       "skin_fallback": false
     },
     "lower": {
-      "pixel_count": 195613,
-      "garment_pixel_count": 157792,
+      "pixel_count": 195623,
+      "garment_pixel_count": 157802,
       "skin_removed_ratio": 0.1933,
       "k": 2,
       "dominant_colors": [
         {
           "name": "黑色",
-          "hex": "#171713",
+          "hex": "#181714",
           "rgb": [
+            24,
             23,
-            23,
-            19
+            20
           ],
-          "ratio": 0.7815
+          "ratio": 0.7807
         },
         {
           "name": "棕色",
@@ -414,30 +473,32 @@
             164,
             146
           ],
-          "ratio": 0.2185
+          "ratio": 0.2192
         }
       ],
-      "silhouette": 0.7806,
+      "silhouette": 0.7896,
       "skin_fallback": false
     }
   },
   "timings_seconds": {
-    "preprocess": 0.016,
-    "detection": 0.796,
-    "segmentation": 1.606,
-    "pose": 0.975,
+    "preprocess": 0.018,
+    "detection": 0.555,
+    "segmentation": 0.085,
+    "garment_detection": 0.253,
+    "garment_cached": false,
+    "pose": 0.62,
     "detection_postprocess": 0.0,
-    "segmentation_postprocess": 0.032,
-    "analysis": 0.683,
-    "raw_inference_wall": 2.419,
+    "segmentation_postprocess": 0.087,
+    "analysis": 0.716,
+    "raw_inference_wall": 0.659,
     "inference_cached": false,
     "pose_cached": false,
-    "total": 4.441,
-    "visualization": 0.296
+    "total": 2.682,
+    "visualization": 0.309
   },
   "outputs": {
-    "result": "results_final\\01_urban_leather_result.jpg",
-    "panel": "results_final\\01_urban_leather_panel.jpg",
-    "json": "results_final\\01_urban_leather.json"
+    "result": "results\\01_urban_leather_result.jpg",
+    "panel": "results\\01_urban_leather_panel.jpg",
+    "json": "results\\01_urban_leather.json"
   }
 }

@@ -5,6 +5,9 @@ Pillow>=9.5.0
 matplotlib>=3.7.0
 scipy>=1.10.0
 opencv-contrib-python>=4.8.0
+# Fashionpedia YOLO11s garment detector (weights in models/fashionpedia_yolo11s.pt).
+# It is optional at runtime: without it, the demo falls back to COCO person/accessory classes.
+ultralytics>=8.4.0,<9.0.0
 # Optional keypoint/face stage (Apache-2.0 task models are bundled under models/).
 mediapipe>=0.10.35,<0.11
 

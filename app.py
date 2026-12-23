@@ -90,9 +90,17 @@ def color_text(colors: list[dict], limit: int = 3) -> str:
 
 def build_summary(record: dict, device: str) -> str:
     detections = record["detections"]
+
+    def detection_prefix(role: str | None) -> str:
+        if role == "accessory":
+            return "配饰·"
+        if role == "garment":
+            return "服装·"
+        return ""
+
     if detections:
         shown = "、".join(
-            f"{('配饰·' if item.get('role') == 'accessory' else '')}{item['label_zh']} {item['score']:.3f}"
+            f"{detection_prefix(item.get('role'))}{item['label_zh']} {item['score']:.3f}"
             for item in detections[:6]
         )
         if len(detections) > 6:
@@ -143,14 +151,19 @@ def build_summary(record: dict, device: str) -> str:
     cached_parts = []
     if timings.get("inference_cached"):
         cached_parts.append("检测/分割")
+    if timings.get("garment_cached"):
+        cached_parts.append("服装检测")
     if timings.get("pose_cached"):
         cached_parts.append("关键点")
     cache_note = f"；复用缓存：{'、'.join(cached_parts)}" if cached_parts else ""
     elapsed = timings["total"]
+    garment_model = record.get("models", {}).get("garment_detector")
+    garment_note = "YOLO11s（Fashionpedia 27 类）" if garment_model else "未加载（仅 Faster R-CNN）"
     return "\n".join(
         [
             "### 本次解析摘要",
             f"- **检测结果**：{len(detections)} 个目标；{shown}",
+            f"- **服装检测模型**：{garment_note}",
             f"- **分割结果**：{mask_line}",
             *region_lines,
             f"- **处理耗时**：{elapsed:.2f} s（设备：{device.upper()}{cache_note}）",
@@ -169,6 +182,8 @@ def run_demo(
     relevant_only: bool,
     use_pose: bool,
     use_skin_filter: bool,
+    use_garment: bool = True,
+    garment_threshold: float = 0.25,
 ):
     """Handle one Gradio request: cached inference, analysis, saving and UI outputs."""
     if image is None:
@@ -189,6 +204,7 @@ def run_demo(
     nms_iou = float(min(max(nms_iou, 0.1), 0.9))
     accessory_threshold = float(min(max(accessory_threshold, 0.1), 0.95))
     split_ratio = float(min(max(split_ratio, 0.30), 0.75))
+    garment_threshold = float(min(max(garment_threshold, 0.05), 0.95))
 
     settings = AnalysisSettings(
         score_threshold=score_threshold,
@@ -201,6 +217,8 @@ def run_demo(
         use_pose=bool(use_pose),
         use_skin_filter=bool(use_skin_filter),
         split_ratio=split_ratio,
+        use_garment=bool(use_garment),
+        garment_threshold=garment_threshold,
     )
     bundle = ensure_models()
     started = time.perf_counter()
@@ -352,9 +370,10 @@ HEADER_HTML = """
 <div class="hero">
   <div class="eyebrow">FASHION INTELLIGENCE · COURSE DEMO</div>
   <h1>时尚图像服装检测与解析</h1>
-  <p>上传一张时尚图片，查看检测框、人体掩码、关键点腰线、上身/下身估计区与主色统计。所有结果均由本地预训练模型实时生成。</p>
+  <p>上传一张时尚图片，查看人物/配饰框、YOLO11s 服装类别检测、人体掩码、关键点腰线、上身/下身估计区与主色统计。所有结果均由本地模型实时生成。</p>
   <div class="chips">
     <span class="chip">Faster R-CNN</span>
+    <span class="chip">YOLO11s 服装检测</span>
     <span class="chip">DeepLabV3</span>
     <span class="chip">MediaPipe Pose</span>
     <span class="chip">自适应阈值 + NMS</span>
@@ -366,7 +385,7 @@ HEADER_HTML = """
 
 BOUNDARY_HTML = """
 <div class="boundary">
-  <b>边界说明：</b>DeepLabV3 预训练权重只输出 person 类；上/下身优先用 MediaPipe 肩点/髋点关键点划分，关键点不可用时才回退固定比例。它不是服装部件语义分割。主色统计在 person 掩码内排除脸部与四肢的肤色像素；肤色过滤是启发式方法，在极端光线或肤色样衣物上仍可能有误差。
+  <b>边界说明：</b>服装类别（上衣/裤装/裙装/鞋包等 27 类）由 Fashionpedia 微调的 YOLO11s 检测器输出；人物框仍来自 Faster R-CNN。DeepLabV3 预训练权重只输出 person 类，上/下身优先用 MediaPipe 肩点/髋点关键点划分，关键点不可用时才回退固定比例。它不是服装部件语义分割。主色统计在 person 掩码内排除脸部与四肢的肤色像素；肤色过滤是启发式方法，在极端光线或肤色样衣物上仍可能有误差。
 </div>
 """
 
@@ -389,7 +408,7 @@ def main():
     WEB_OUTPUTS.mkdir(parents=True, exist_ok=True)
 
     # Start with a real processed example so the page is useful immediately.
-    initial = run_demo(str(EXAMPLE_IMAGES[0]), 0.4, 0.7, 0.35, 0.5, 0.55, True, True, True, True)
+    initial = run_demo(str(EXAMPLE_IMAGES[0]), 0.4, 0.7, 0.35, 0.5, 0.55, True, True, True, True, True, 0.25)
 
     theme = gr.themes.Soft(
         primary_hue=gr.themes.colors.orange,
@@ -411,7 +430,7 @@ def main():
                 with gr.Row():
                     score_slider = gr.Slider(
                         minimum=0.1, maximum=0.9, value=0.4, step=0.05,
-                        label="检测分数下限",
+                        label="Faster R-CNN 分数下限",
                         info="自适应阈值取 max(本类最高分 × 比例, 下限)",
                     )
                     split_slider = gr.Slider(
@@ -421,8 +440,18 @@ def main():
                     )
                 relevant_checkbox = gr.Checkbox(
                     value=True,
-                    label="只保留时尚相关类别（person / tie / backpack / handbag / suitcase）",
+                    label="只保留 COCO 时尚类别（人物 / tie·backpack·handbag·suitcase）",
                 )
+                with gr.Row():
+                    garment_checkbox = gr.Checkbox(
+                        value=True,
+                        label="启用 YOLO11s 服装检测（27 类）",
+                    )
+                    garment_slider = gr.Slider(
+                        minimum=0.10, maximum=0.90, value=0.25, step=0.05,
+                        label="服装检测分数下限",
+                        info="YOLO11s 的置信度阈值",
+                    )
                 with gr.Accordion("高级参数（自适应阈值 / NMS / 关键点 / 肤色）", open=False):
                     with gr.Row():
                         adaptive_ratio = gr.Slider(
@@ -432,13 +461,13 @@ def main():
                         )
                         nms_slider = gr.Slider(
                             minimum=0.20, maximum=0.60, value=0.35, step=0.05,
-                            label="NMS IoU 阈值",
+                            label="Faster R-CNN NMS IoU",
                             info="越低越严格，用于去除同一目标的重叠框",
                         )
                     with gr.Row():
                         accessory_slider = gr.Slider(
                             minimum=0.20, maximum=0.90, value=0.5, step=0.05,
-                            label="配饰分数下限",
+                            label="旧配饰分数下限",
                             info="tie / backpack / handbag / suitcase 单独计算，避免被人物最高分压掉",
                         )
                         adaptive_checkbox = gr.Checkbox(
@@ -463,7 +492,7 @@ def main():
                     examples_per_page=5,
                 )
                 gr.HTML(
-                    '<div class="run-note">检测与分割共享 520 短边的统一预处理，支持自适应阈值、按类 NMS 与关键点腰线。模型已缓存时通常 3–5 秒完成一张图；首次运行会额外加载 MediaPipe 模型。重复调整参数会复用同一张图的检测/分割和关键点缓存。下载文件保存在 web_outputs/ 下。</div>'
+                    '<div class="run-note">Faster R-CNN 提供人物/旧配饰框，YOLO11s 提供 27 类服装/时尚配饰框，DeepLabV3 + MediaPipe 提供人体掩码、关键点腰线和主色统计。模型已缓存时通常 3–5 秒完成一张图（GPU 会更快）；首次运行会额外加载 MediaPipe 模型。重复调整参数会复用同一张图的检测/分割、YOLO 服装检测和关键点缓存。下载文件保存在 web_outputs/ 下。</div>'
                 )
             with gr.Column(scale=7, min_width=500):
                 summary = gr.Markdown(value=initial[0])
@@ -483,7 +512,7 @@ def main():
                     with gr.Tab("检测与分割"):
                         with gr.Row():
                             detection_output = gr.Image(
-                                value=initial[3], label="目标检测（Faster R-CNN）",
+                                value=initial[3], label="目标检测（Faster R-CNN + YOLO11s）",
                                 type="filepath", format="jpeg", height=470,
                             )
                             segmentation_output = gr.Image(
@@ -503,7 +532,7 @@ def main():
             inputs=[
                 image_input, score_slider, adaptive_ratio, nms_slider, accessory_slider,
                 split_slider, adaptive_checkbox, relevant_checkbox, use_pose_checkbox,
-                use_skin_checkbox,
+                use_skin_checkbox, garment_checkbox, garment_slider,
             ],
             outputs=[
                 summary, fusion_output, panel_output, detection_output,

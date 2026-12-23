@@ -48,6 +48,10 @@ class AnalysisSettings:
     kmeans_n_init: int = 10
     random_state: int = 42
     use_amp: bool = True
+    use_garment: bool = True
+    garment_threshold: float = 0.25
+    garment_iou: float = 0.5
+    garment_max_det: int = 30
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -76,6 +80,7 @@ class AnalysisCache:
         self.max_entries = max(1, int(max_entries))
         self._raw: OrderedDict[Any, RawInference] = OrderedDict()
         self._pose: OrderedDict[Any, dict[str, Any]] = OrderedDict()
+        self._garment: OrderedDict[Any, list[dict[str, Any]]] = OrderedDict()
         self._lock = threading.Lock()
 
     def _get_or_create(self, store: OrderedDict, key: Any, factory: Callable[[], Any]) -> tuple[Any, bool]:
@@ -96,6 +101,11 @@ class AnalysisCache:
 
     def get_pose(self, key: Any, factory: Callable[[], dict[str, Any]]) -> tuple[dict[str, Any], bool]:
         return self._get_or_create(self._pose, key, factory)
+
+    def get_garment(
+        self, key: Any, factory: Callable[[], list[dict[str, Any]]]
+    ) -> tuple[list[dict[str, Any]], bool]:
+        return self._get_or_create(self._garment, key, factory)
 
 
 def seed_everything(seed: int = 42) -> None:
@@ -173,6 +183,33 @@ def analyze_image(
     else:
         pose = _empty_pose("pose disabled by settings")
 
+    garment_detections: list[dict[str, Any]] = []
+    garment_seconds = 0.0
+    garment_cached = False
+    if settings.use_garment and bundle.garment_detector is not None:
+        garment_t0 = time.perf_counter()
+        garment_key = (
+            digest,
+            float(settings.garment_threshold),
+            float(settings.garment_iou),
+            int(settings.garment_max_det),
+            str(bundle.device),
+        )
+
+        def garment_factory() -> list[dict[str, Any]]:
+            return bundle.garment_detector.predict(
+                image,
+                conf_threshold=settings.garment_threshold,
+                iou=settings.garment_iou,
+                max_det=settings.garment_max_det,
+            )
+
+        if cache is not None:
+            garment_detections, garment_cached = cache.get_garment(garment_key, garment_factory)
+        else:
+            garment_detections = garment_factory()
+        garment_seconds = time.perf_counter() - garment_t0
+
     t0 = time.perf_counter()
     detections = postprocess_detections(
         raw,
@@ -184,6 +221,12 @@ def analyze_image(
         relevant_only=settings.relevant_only,
         max_objects=settings.max_objects,
     )
+    if garment_detections:
+        detections = sorted(
+            detections + garment_detections,
+            key=lambda item: item["score"],
+            reverse=True,
+        )[: settings.max_objects]
     detection_postprocess = time.perf_counter() - t0
 
     t0 = time.perf_counter()
@@ -210,6 +253,8 @@ def analyze_image(
         "preprocess": raw.timings.get("preprocess", 0.0) if not raw_cached else 0.0,
         "detection": raw.timings.get("detection", 0.0) if not raw_cached else 0.0,
         "segmentation": raw.timings.get("segmentation", 0.0) if not raw_cached else 0.0,
+        "garment_detection": round(garment_seconds, 3),
+        "garment_cached": bool(garment_cached),
         "pose": round(pose_seconds, 3),
         "detection_postprocess": round(detection_postprocess, 3),
         "segmentation_postprocess": round(segmentation_postprocess, 3),
@@ -227,6 +272,19 @@ def analyze_image(
         "segmenter": "torchvision DeepLabV3 ResNet-50",
         "segmenter_weights": str(bundle.segmenter_weights),
         "segmenter_metrics": bundle.segmenter_weights.meta.get("_metrics", {}),
+        "garment_detector": (
+            "Ultralytics YOLO11s (Fashionpedia main-27)"
+            if bundle.garment_detector is not None
+            else None
+        ),
+        "garment_weights": (
+            str(bundle.garment_detector.weights_path)
+            if bundle.garment_detector is not None
+            else None
+        ),
+        "garment_classes": (
+            len(bundle.garment_detector.names) if bundle.garment_detector is not None else 0
+        ),
         "pose_face": pose.get("backend", "mediapipe tasks"),
     }
 

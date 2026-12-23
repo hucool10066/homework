@@ -27,9 +27,9 @@
 
 ## 权重与复现
 
-- 本次最佳模型在本机：`training/runs/fashionpedia_yolo11s/weights/best.pt`（约 18.3 MB）。
+- 本次最佳模型：`models/fashionpedia_yolo11s.pt`（约 18.3 MB，已随仓库提交并接入主演示）。
 - 权重 SHA-256：`226B3BBA4566FCFA1B04AFC6CB10BF3C1DE2990FE6B660CF16F2B624F19E8477`。
-- 训练日志/图表和权重位于 `training/runs/`，该目录不提交 Git（`.pt` 也不入库）。
+- 训练日志/图表仍位于 `training/runs/`，该目录不提交 Git；训练运行目录中的原始权重只是本地副本。
 - 训练命令：
 
 ```powershell
