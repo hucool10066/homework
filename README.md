@@ -302,7 +302,7 @@ fashion-vision-demo/
 
 ## 已知限制
 
-1. **类别体系与任务不完全匹配**：Faster R-CNN 使用 COCO 80 类，没有“连衣裙 / 衬衫 / 鞋”等服装类别，默认仅保留人物和少量配饰；DeepLabV3 使用 PASCAL VOC 21 类，只能分割出 `person`，无法区分上衣、裤装、裙装、鞋、包等部件。
+1. **类别体系与任务不完全匹配**：Faster R-CNN 使用 COCO 80 类，没有“连衣裙 / 衬衫 / 鞋”等服装类别，默认仅保留人物和少量配饰；DeepLabV3 使用 PASCAL VOC 21 类，只能分割出 `person`，无法区分上衣、裤装、裙装、鞋、包等部件。训练分支已训练出 YOLO11s 服装检测器（held-out test mAP50=0.581），但主演示尚未接入，见下文“服装检测模型训练”。
 2. **上/下身仍是估计**：腰线来自肩/髋关键点，比固定 55% 更贴合人体结构，但仍不是服装部件语义分割；长款大衣、长裙会在髋线处被切成上下两段；多人物场景中当前使用单个人体姿态（`num_poses=1`）和一个腰线/肤色范围，不能按人物分别解析。
 3. **肤色过滤是启发式**：使用脸部/四肢关键点限定候选范围，再用 HSV/YCrCb 阈值与脸部肤色参考筛选。光线、妆容、肤色样衣物（如米色/奶油色长裙）可能造成漏检或误删；`--no-skin-filter` 可关闭该步骤。
 4. **掩码可能包含非服装区域**：`person` 掩码覆盖皮肤、头发、手、鞋以及部分随身物品和背景织物，主色统计会被这些区域影响；`--no-pose` 时统计会包含皮肤。
@@ -316,13 +316,14 @@ fashion-vision-demo/
 为了从“只能检测 person”走向真正的服装类别检测，仓库新增了 [training/README.md](training/README.md) 训练分支：
 
 - **数据集**：官方 Fashionpedia。从有标注的 validation split（1158 张）中用固定种子 42 抽取 **1000 张测试集**，覆盖 27 个 main apparel 类别、4038 个 bbox；测试标注保存在 `training/manifests/`，图片放在不提交 Git 的 `datasets/`。
-- **模型**：YOLO11s（COCO 预训练，Ultralytics），可通过 `--model yolo11m.pt` 选用更大模型。
-- **代码**：已包含下载、YOLO 格式转换、训练、测试集评估和推理脚本。
-- **当前状态**：1000 张测试集已生成本地；`.venv-train` 已安装 Ultralytics 并完成小样本 CPU 冒烟测试；官方 train 文件（约 3.9 GB）尚未下载，CUDA 版 torch 尚未安装，完整训练还未开始。
+- **模型**：YOLO11s（COCO 预训练，Ultralytics），已在 RTX 4060 Laptop GPU 上训练 5 epochs；可通过 `--model yolo11m.pt` 选用更大模型。
+- **代码**：已包含下载、YOLO 格式转换、训练、测试集评估和推理脚本；训练数据来自 Hugging Face 的 Fashionpedia train parquet（train 43,384 / val 2,396）。
+- **当前状态**：第一版模型已训练完成；验证集 best mAP50=0.611、mAP50-95=0.493，1000 张 held-out test 上 **mAP50=0.581、mAP50-95=0.468**。权重在本机 `training/runs/fashionpedia_yolo11s/weights/best.pt`，尚未接入主演示；结果汇总见 `training/results/`。
 - 官方 test 标注未公开，所以这里的“test”是官方 val 中固定留出的 1000 张带标签子集；详见训练目录说明。
 
 ## 可改进方向
 
+- 将已经训练好的 YOLO11s 服装检测器接入 `app.py`（目前仅存在于训练分支，主演示仍用 Faster R-CNN），输出“上衣/裤装/裙装/鞋包”等类别；继续训练或换用 YOLO11m 可进一步提升。
 - 换用 Fashionpedia / DeepFashion2 / ModaNet 上训练的检测与人体解析模型（如 Mask R-CNN、SegFormer、SCHP 等），真正区分上衣/裤装/裙装/鞋包。
 - 用多人姿态（MMPose / RTMPose）为每个检测人物分别计算腰线，并结合检测框做实例级掩码与肤色范围。
 - 用更可靠的人脸/皮肤分割模型或可学习的肤色分类器替代 HSV/YCrCb 启发式，避免米色衣物被误删。

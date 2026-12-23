@@ -1,6 +1,6 @@
 # 服装检测模型训练（Fashionpedia + YOLO11）
 
-这一目录是 2026-12-23 新增的服装检测训练分支，用来解决主演示系统只能检测 `person` / 少量配饰、不能输出上衣/裙子/鞋包类别的问题。主演示仍然使用原来的 torchvision + MediaPipe 管线，本目录单独训练一个 **YOLO11 服装检测器**，训练完成后可以再接入 `app.py`。
+这一目录是 2026-12-23 新增的服装检测训练分支，用来解决主演示系统只能检测 `person` / 少量配饰、不能输出上衣/裙子/鞋包类别的问题。主演示仍使用原来的 torchvision + MediaPipe 管线；本目录已经用 **YOLO11** 训练出第一版服装检测器（5 epochs，held-out test mAP50=0.581），下一步可以再接入 `app.py`。
 
 ## 已完成的准备
 
@@ -14,7 +14,7 @@
   - `fashionpedia_main27_test1000.txt`：1000 张测试图的文件名清单；
   - `fashionpedia_main27_test1000_coco.json`：这 1000 张图片的 COCO 格式标注（含 4038 个目标框）；
   - `fashionpedia_main27_classes.json`：27 类映射。
-- **当前状态**：测试集已构建完成；本机 `.venv-train` 已安装 Ultralytics（当前使用 CPU 版 torch），并用 24 张训练图 + 8 张验证图跑通了 1 epoch 冒烟测试。官方 train 文件（约 3.3 GB 图片 + 542 MB 标注）尚未下载，CUDA 版 torch 尚未安装，因此完整训练还没有开始。
+- **当前状态（2026-12-23）**：已经使用 GPU 完成第一版训练：train 43,384 / val 2,396 / test 1,000，YOLO11s 训练 5 epochs（约 48 分钟）；验证集最佳 mAP50=0.611、mAP50-95=0.493；1000 张 held-out test 上 mAP50=0.581、mAP50-95=0.468。结果表和逐类指标在 `training/results/`，最佳权重在本机 `training/runs/fashionpedia_yolo11s/weights/best.pt`。
 
 ## 为什么选择这个数据集和模型
 
@@ -27,16 +27,19 @@ Fashionpedia 的标注覆盖上衣、裙子、裤装、鞋、包、眼镜、帽�
 ```text
 fashion-vision-demo/
 ├─ training/
-│  ├─ prepare_fashionpedia.py     # 下载、切分、转 YOLO
+│  ├─ prepare_fashionpedia.py     # 官方 S3 下载、切分、转 YOLO
+│  ├─ import_hf_train.py          # 从 HF parquet 导入训练集
 │  ├─ train_yolo.py               # 训练
 │  ├─ evaluate_yolo.py            # 在 1000 张测试集上评估
 │  ├─ predict_yolo.py             # 推理并输出标注图/JSON
 │  ├─ requirements-train.txt
+│  ├─ results/                    # 本次训练/测试指标与配置快照
 │  └─ manifests/                  # 已提交的 1000 张测试标注
 └─ datasets/                      # 不提交 Git，保存在本机
    ├─ fashionpedia/
    │  ├─ annotations/             # 官方 COCO JSON
-   │  └─ archives/                # 官方图片 zip
+   │  ├─ archives/                # 官方图片 zip
+   │  └─ hf_train/                # 7 个 HF train parquet 分片（备选来源）
    └─ fashionpedia_yolo/
       ├─ images/train|val|test
       ├─ labels/train|val|test
@@ -65,7 +68,7 @@ python -m pip install -r training\requirements-train.txt
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"
 ```
 
-最后的 `python -c` 命令应该输出 `True`。当前系统 Python 里的 `torch 2.15.0+cpu` 是 CPU 版，不适合训练；它不影响本机已有的演示系统。
+最后的 `python -c` 命令应该输出 `True`。当前系统 Python 里的 `torch 2.15.0+cpu` 是 CPU 版，不适合训练；它不影响本机已有的演示系统。本机 `.venv-train` 实际已安装 `torch 2.15.0+cu132`、`torchvision 0.29.1+cu132`、Ultralytics 8.4.254 和 pyarrow 27.0.0，`torch.cuda.is_available()` 为 `True`。
 
 ## 2. 数据准备
 
@@ -89,25 +92,49 @@ python training\prepare_fashionpedia.py build
 `build` 的规则：
 
 - test：`seed=42` 从官方 val 的 1158 张有标注图片中抽取 1000 张；
-- val：如果 train 文件已下载，使用剩下的 158 张官方 val 图片 + 官方 train 中 5% 的图片（seed=42+1）；否则暂时只有 158 张；
+- val：如果 train 文件已下载，使用剩下的 158 张官方 val 图片 + train 中 5% 的图片（seed=43；HF 导入脚本用按 image_id 的确定性抽样）；否则暂时只有 158 张；
 - train：官方 train 中剩余的约 95% 图片（约 4.3 万张）；
 - 27 个类别全部出现在 1000 张测试集中。
 
 如果只想重新生成测试集，不需要下载 train，直接运行 `build` 即可（会警告 train split 为空）。
+
+### 备选：从 Hugging Face parquet 导入 train（本次实际使用）
+
+本机访问 S3 时速度不稳定，因此本次训练使用 Hugging Face 的 `detection-datasets/fashionpedia` 导出。它包含 7 个 train parquet 分片（约 3.2 GB），图片字节和 bbox 都嵌在文件中。把分片放到 `datasets/fashionpedia/hf_train/`（文件名 `train-00000-of-00007.parquet` 到 `train-00006-of-00007.parquet`），然后运行：
+
+```powershell
+python -m pip install pyarrow
+python training\import_hf_train.py
+```
+
+`import_hf_train.py` 会保留已有的 1000 张 test 和 158 张官方 val，读取 7 个 train 分片（共 45,623 张图），过滤出至少含一个 main 类别的图片，用确定性抽样把约 5% 分到 val，其余写入 train，并跳过与官方 val/test 重叠的 image_id。
+
+本机实际生成的数据为：**train 43,384 / val 2,396 / test 1,000**；train 有 155,232 个 bbox。分片可以在 Hugging Face 数据集页的 Data Files 中下载；本机是通过 `hf-mirror.com` 下载的。
+
+> 注意：HF parquet 的 bbox 字段是 `[x_min, y_min, x_max, y_max]`，而官方 COCO JSON 是 `[x, y, width, height]`；`import_hf_train.py` 已经做了转换。直接用 HF bbox 训练会让 HF val 看起来正常，但官方 val/test 上检测框会整体错位。
 
 ## 3. 训练
 
 预训练权重默认使用 `yolo11s.pt`。训练脚本会优先使用 `training/weights/` 或项目根目录下的本地权重；若找不到，会尝试从 `hf-mirror.com` / Hugging Face 的 `Ultralytics/YOLO11` 下载，避免 GitHub Release 被网络阻断时无法训练。本机已提前下载 `yolo11s.pt` 和 `yolo11n.pt`。
 
 ```powershell
-python training\train_yolo.py --model yolo11s.pt --epochs 80 --imgsz 640 --batch 8 --device 0
+python training\train_yolo.py --model yolo11s.pt --epochs 5 --imgsz 640 --batch 16 --device 0 --workers 4
 ```
 
 - 默认读取 `datasets/fashionpedia_yolo/fashionpedia.yaml`。
-- 如果显存不足，把 `--batch` 降到 4。
+- 本次实际通过以上命令训练 5 轮（约 48 分钟），得到 test mAP50=0.581；想要更高精度可以把 `--epochs` 增加到 10–20，或换成 `--model yolo11m.pt`，但训练时间/显存占用会明显增加。
+- 如果显存不足，把 `--batch` 降到 8 或 4。
 - 想先快速验证代码，可以加 `--fraction 0.05 --epochs 3`（只训练约 5% 图片）。
 - 训练结果默认在 `training/runs/fashionpedia_yolo11s/`，最佳权重为 `weights/best.pt`。
-- 想要更高精度可以换成 `--model yolo11m.pt`，但训练时间/显存占用会明显增加。
+
+### 本次实际结果（2026-12-23）
+
+| split | images | precision | recall | mAP50 | mAP50-95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| val（best epoch=5） | 2,396 | 0.675 | 0.585 | 0.611 | 0.493 |
+| test（官方 val 留出集） | 1,000 | 0.633 | 0.565 | **0.581** | **0.468** |
+
+完整结果和逐类指标保存在 [training/results/README.md](results/README.md)。测试集上检测效果较好的类别包括 `dress`、`pants`、`shoe`、`glasses`、`hat`；样本极少的类别（如 `cape`、`leg_warmer`、`tie`）AP 波动较大。
 
 ## 4. 在 1000 张测试集上评估
 
@@ -127,10 +154,9 @@ python training\predict_yolo.py --weights training\runs\fashionpedia_yolo11s\wei
 
 ## 6. 当前仍未完成的事
 
-1. 在本机 `.venv-train` 中安装 CUDA 版 torch / torchvision，使 `torch.cuda.is_available()` 为 `True`（当前能用的是 CPU 版 torch）。
-2. 下载官方 train 图片和标注（约 3.9 GB），然后重新运行 `build`。
-3. 运行训练并查看 test 集 mAP（目前只做过 1 epoch 的小样本冒烟测试）。
-4. 训练完成后，把 YOLO 模型接入主演示系统的检测分支；目前 `app.py` 仍使用原来的 Faster R-CNN。
+1. 把 YOLO 模型接入主演示系统的检测分支；目前 `app.py` 仍使用原来的 Faster R-CNN。
+2. 可选：继续训练更多轮次（本次 5 epochs）或改用 YOLO11m，以获得更高 mAP；当前最佳权重在 `training/runs/fashionpedia_yolo11s/weights/best.pt`。
+3. 训练权重大约 18.3 MB，目前不在 Git 中（`.gitignore` 排除 `*.pt` 和 `training/runs/`）；如果要把权重随仓库分发，需要确认 AGPL-3.0 许可和仓库体积策略。
 
 ## 测试集标注说明
 

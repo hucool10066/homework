@@ -77,6 +77,34 @@ def main(argv: list[str] | None = None) -> int:
 
     out_dir = project / run_name
     out_dir.mkdir(parents=True, exist_ok=True)
+    per_class = []
+    box = getattr(metrics, "box", None)
+    if box is not None:
+        names = getattr(model, "names", {})
+
+        def as_list(value):
+            if value is None:
+                return []
+            return [to_builtin(item) for item in value]
+
+        precision = as_list(getattr(box, "p", None))
+        recall = as_list(getattr(box, "r", None))
+        ap50 = as_list(getattr(box, "ap50", None))
+        ap = as_list(getattr(box, "ap", None))
+        class_indices = as_list(getattr(box, "ap_class_index", None))
+        for position, class_index in enumerate(class_indices):
+            class_index = int(class_index)
+            per_class.append(
+                {
+                    "class_id": class_index,
+                    "label": names.get(class_index, str(class_index)),
+                    "precision": to_builtin(precision[position]) if position < len(precision) else None,
+                    "recall": to_builtin(recall[position]) if position < len(recall) else None,
+                    "mAP50": to_builtin(ap50[position]) if position < len(ap50) else None,
+                    "mAP50_95": to_builtin(ap[position]) if position < len(ap) else None,
+                }
+            )
+
     summary = {
         "weights": str(weights),
         "data": str(data_path),
@@ -86,6 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         "device": str(device),
         "results_dict": to_builtin(getattr(metrics, "results_dict", {})),
         "speed_ms": to_builtin(getattr(metrics, "speed", {})),
+        "per_class": per_class,
     }
     summary_path = out_dir / "eval_summary.json"
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
