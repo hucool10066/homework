@@ -126,6 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--garment-threshold", type=float, default=0.25, help="YOLO11s confidence threshold for garment/accessory classes.")
     parser.add_argument("--garment-iou", type=float, default=0.5, help="YOLO11s NMS IoU threshold.")
     parser.add_argument("--garment-model", default=None, help="Optional path to a YOLO11s garment checkpoint (overrides the default models/fashionpedia_yolo11s.pt).")
+    parser.add_argument("--no-dedup", dest="dedup_cross_model", action="store_false", help="Disable cross-model accessory deduplication (YOLO priority).")
+    parser.add_argument("--dedup-iou", type=float, default=0.5, help="IoU threshold for cross-model accessory deduplication.")
     parser.add_argument("--split-ratio", type=float, default=0.55, help="Fallback waist split ratio when reliable pose hips are unavailable.")
     parser.add_argument("--input-short-side", type=int, default=520, help="Shared short-side target size for detection and segmentation.")
     parser.add_argument("--input-max-side", type=int, default=1333, help="Maximum long-side of the shared target size.")
@@ -172,6 +174,8 @@ def main(argv: Iterable[str] | None = None) -> int:
         use_garment=args.use_garment,
         garment_threshold=args.garment_threshold,
         garment_iou=args.garment_iou,
+        dedup_cross_model=args.dedup_cross_model,
+        dedup_iou=args.dedup_iou,
     )
 
     print(f"Loading pretrained models on device={args.device} ...")

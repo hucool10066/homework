@@ -25,6 +25,7 @@
     "garment_detector": "Ultralytics YOLO11s (Fashionpedia main-27)",
     "garment_weights": "F:\\Tencent Files\\时尚智能课程作业\\fashion-vision-demo\\models\\fashionpedia_yolo11s.pt",
     "garment_classes": 27,
+    "cross_model_dedup": "enabled (IoU >= 0.50, YOLO preferred)",
     "pose_face": "mediapipe tasks (pose_landmarker_lite + blaze_face_short_range)"
   },
   "settings": {
@@ -50,7 +51,9 @@
     "use_garment": true,
     "garment_threshold": 0.25,
     "garment_iou": 0.5,
-    "garment_max_det": 30
+    "garment_max_det": 30,
+    "dedup_cross_model": true,
+    "dedup_iou": 0.5
   },
   "detections": [
     {
@@ -476,19 +479,19 @@
   },
   "timings_seconds": {
     "preprocess": 0.016,
-    "detection": 0.039,
-    "segmentation": 0.041,
-    "garment_detection": 0.032,
+    "detection": 0.045,
+    "segmentation": 0.045,
+    "garment_detection": 0.042,
     "garment_cached": false,
-    "pose": 0.038,
+    "pose": 0.045,
     "detection_postprocess": 0.0,
-    "segmentation_postprocess": 0.028,
-    "analysis": 0.634,
-    "raw_inference_wall": 0.097,
+    "segmentation_postprocess": 0.037,
+    "analysis": 1.188,
+    "raw_inference_wall": 0.108,
     "inference_cached": false,
     "pose_cached": false,
-    "total": 1.127,
-    "visualization": 0.286
+    "total": 1.907,
+    "visualization": 0.468
   },
   "outputs": {
     "result": "results\\02_studio_leather_result.jpg",

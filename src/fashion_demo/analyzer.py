@@ -15,6 +15,7 @@ import torch
 from PIL import Image
 
 from .analysis import analyze_person
+from .garments import deduplicate_cross_model
 from .models import (
     ModelBundle,
     RawInference,
@@ -52,6 +53,8 @@ class AnalysisSettings:
     garment_threshold: float = 0.25
     garment_iou: float = 0.5
     garment_max_det: int = 30
+    dedup_cross_model: bool = True
+    dedup_iou: float = 0.5
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -221,6 +224,12 @@ def analyze_image(
         relevant_only=settings.relevant_only,
         max_objects=settings.max_objects,
     )
+    if garment_detections and settings.dedup_cross_model:
+        detections = deduplicate_cross_model(
+            detections,
+            garment_detections,
+            iou_threshold=settings.dedup_iou,
+        )
     if garment_detections:
         detections = sorted(
             detections + garment_detections,
@@ -284,6 +293,11 @@ def analyze_image(
         ),
         "garment_classes": (
             len(bundle.garment_detector.names) if bundle.garment_detector is not None else 0
+        ),
+        "cross_model_dedup": (
+            f"enabled (IoU >= {settings.dedup_iou:.2f}, YOLO preferred)"
+            if settings.dedup_cross_model and bundle.garment_detector is not None
+            else "disabled"
         ),
         "pose_face": pose.get("backend", "mediapipe tasks"),
     }

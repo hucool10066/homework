@@ -25,6 +25,7 @@
     "garment_detector": "Ultralytics YOLO11s (Fashionpedia main-27)",
     "garment_weights": "F:\\Tencent Files\\时尚智能课程作业\\fashion-vision-demo\\models\\fashionpedia_yolo11s.pt",
     "garment_classes": 27,
+    "cross_model_dedup": "enabled (IoU >= 0.50, YOLO preferred)",
     "pose_face": "mediapipe tasks (pose_landmarker_lite + blaze_face_short_range)"
   },
   "settings": {
@@ -50,7 +51,9 @@
     "use_garment": true,
     "garment_threshold": 0.25,
     "garment_iou": 0.5,
-    "garment_max_det": 30
+    "garment_max_det": 30,
+    "dedup_cross_model": true,
+    "dedup_iou": 0.5
   },
   "detections": [
     {
@@ -468,20 +471,20 @@
     }
   },
   "timings_seconds": {
-    "preprocess": 0.01,
-    "detection": 0.036,
-    "segmentation": 0.04,
-    "garment_detection": 0.022,
+    "preprocess": 0.014,
+    "detection": 0.073,
+    "segmentation": 0.096,
+    "garment_detection": 0.033,
     "garment_cached": false,
-    "pose": 0.055,
+    "pose": 0.048,
     "detection_postprocess": 0.0,
-    "segmentation_postprocess": 0.035,
-    "analysis": 0.676,
-    "raw_inference_wall": 0.087,
+    "segmentation_postprocess": 0.036,
+    "analysis": 1.226,
+    "raw_inference_wall": 0.184,
     "inference_cached": false,
     "pose_cached": false,
-    "total": 1.149,
-    "visualization": 0.263
+    "total": 1.993,
+    "visualization": 0.445
   },
   "outputs": {
     "result": "results\\04_flowing_gown_result.jpg",

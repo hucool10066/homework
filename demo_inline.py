@@ -115,6 +115,8 @@ def show_demo(
     use_skin_filter: bool = True,
     use_garment: bool = True,
     garment_threshold: float = 0.25,
+    dedup_cross_model: bool = True,
+    dedup_iou: float = 0.5,
 ):
     """Run detection + segmentation and display a ready-to-read 2x2 figure.
 
@@ -140,6 +142,8 @@ def show_demo(
         split_ratio=split_ratio,
         use_garment=use_garment,
         garment_threshold=garment_threshold,
+        dedup_cross_model=dedup_cross_model,
+        dedup_iou=dedup_iou,
     )
     result = analyze_image(bundle, image, settings, cache=_ANALYSIS_CACHE)
     detections = result.detections
@@ -220,6 +224,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--all-classes", action="store_true", help="Show all COCO classes.")
     parser.add_argument("--no-garment", dest="use_garment", action="store_false", help="Disable the Fashionpedia YOLO11s garment detector.")
     parser.add_argument("--garment-threshold", type=float, default=0.25, help="YOLO11s confidence threshold.")
+    parser.add_argument("--no-dedup", dest="dedup_cross_model", action="store_false", help="Disable cross-model accessory deduplication.")
+    parser.add_argument("--dedup-iou", type=float, default=0.5, help="Cross-model deduplication IoU threshold.")
     parser.add_argument("--dpi", type=float, default=130, help="Figure DPI.")
     parser.add_argument("--no-show", action="store_true", help="Only save, do not open a display window.")
     return parser
@@ -250,6 +256,8 @@ def main():
             use_skin_filter=args.use_skin_filter,
             use_garment=args.use_garment,
             garment_threshold=args.garment_threshold,
+            dedup_cross_model=args.dedup_cross_model,
+            dedup_iou=args.dedup_iou,
         )
         print(
             f"[done] {path.name}: {len(result['detections'])} detection(s), "

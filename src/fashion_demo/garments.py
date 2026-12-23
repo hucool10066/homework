@@ -189,3 +189,69 @@ def load_garment_detector(
         names=names,
         imgsz=imgsz,
     )
+
+# Faster R-CNN's accessory names that correspond to a YOLO garment class.
+CROSS_MODEL_EQUIVALENTS = {
+    "tie": ("tie",),
+    "handbag": ("bag_wallet",),
+    "backpack": ("bag_wallet",),
+    "suitcase": ("bag_wallet",),
+}
+
+
+def _box_iou(box_a: list[float], box_b: list[float]) -> float:
+    """IoU for two xyxy boxes, returned as 0.0 for invalid/degenerate boxes."""
+    if len(box_a) != 4 or len(box_b) != 4:
+        return 0.0
+    ax0, ay0, ax1, ay1 = box_a
+    bx0, by0, bx1, by1 = box_b
+    inter_x0 = max(ax0, bx0)
+    inter_y0 = max(ay0, by0)
+    inter_x1 = min(ax1, bx1)
+    inter_y1 = min(ay1, by1)
+    inter_w = max(0.0, inter_x1 - inter_x0)
+    inter_h = max(0.0, inter_y1 - inter_y0)
+    intersection = inter_w * inter_h
+    if intersection <= 0:
+        return 0.0
+    area_a = max(0.0, ax1 - ax0) * max(0.0, ay1 - ay0)
+    area_b = max(0.0, bx1 - bx0) * max(0.0, by1 - by0)
+    union = area_a + area_b - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def deduplicate_cross_model(
+    torchvision_detections: list[dict[str, Any]],
+    garment_detections: list[dict[str, Any]],
+    iou_threshold: float = 0.5,
+) -> list[dict[str, Any]]:
+    """Drop old torchvision accessory boxes that duplicate a YOLO detection.
+
+    YOLO is the newer, fashion-specific detector, so when an old Faster R-CNN
+    accessory (e.g. handbag) overlaps an equivalent YOLO class (e.g. bag_wallet)
+    the YOLO box is kept.  The old person/other detections are not affected.
+    """
+    if not garment_detections:
+        return list(torchvision_detections)
+
+    by_label: dict[str, list[dict[str, Any]]] = {}
+    for detection in garment_detections:
+        by_label.setdefault(str(detection.get("label", "")), []).append(detection)
+
+    kept: list[dict[str, Any]] = []
+    for detection in torchvision_detections:
+        equivalents = CROSS_MODEL_EQUIVALENTS.get(str(detection.get("label", "")))
+        if detection.get("role") != "accessory" or not equivalents:
+            kept.append(detection)
+            continue
+        duplicate = False
+        for label in equivalents:
+            for candidate in by_label.get(label, []):
+                if _box_iou(detection.get("box_xyxy", []), candidate.get("box_xyxy", [])) >= float(iou_threshold):
+                    duplicate = True
+                    break
+            if duplicate:
+                break
+        if not duplicate:
+            kept.append(detection)
+    return kept

@@ -159,11 +159,14 @@ def build_summary(record: dict, device: str) -> str:
     elapsed = timings["total"]
     garment_model = record.get("models", {}).get("garment_detector")
     garment_note = "YOLO11s（Fashionpedia 27 类）" if garment_model else "未加载（仅 Faster R-CNN）"
+    dedup_enabled = bool(record.get("settings", {}).get("dedup_cross_model"))
+    dedup_note = "开启（重叠时保留 YOLO 框）" if dedup_enabled and garment_model else "关闭"
     return "\n".join(
         [
             "### 本次解析摘要",
             f"- **检测结果**：{len(detections)} 个目标；{shown}",
             f"- **服装检测模型**：{garment_note}",
+            f"- **跨模型去重**：{dedup_note}",
             f"- **分割结果**：{mask_line}",
             *region_lines,
             f"- **处理耗时**：{elapsed:.2f} s（设备：{device.upper()}{cache_note}）",
@@ -184,6 +187,7 @@ def run_demo(
     use_skin_filter: bool,
     use_garment: bool = True,
     garment_threshold: float = 0.25,
+    dedup_cross_model: bool = True,
 ):
     """Handle one Gradio request: cached inference, analysis, saving and UI outputs."""
     if image is None:
@@ -219,6 +223,7 @@ def run_demo(
         split_ratio=split_ratio,
         use_garment=bool(use_garment),
         garment_threshold=garment_threshold,
+        dedup_cross_model=bool(dedup_cross_model),
     )
     bundle = ensure_models()
     started = time.perf_counter()
@@ -408,7 +413,7 @@ def main():
     WEB_OUTPUTS.mkdir(parents=True, exist_ok=True)
 
     # Start with a real processed example so the page is useful immediately.
-    initial = run_demo(str(EXAMPLE_IMAGES[0]), 0.4, 0.7, 0.35, 0.5, 0.55, True, True, True, True, True, 0.25)
+    initial = run_demo(str(EXAMPLE_IMAGES[0]), 0.4, 0.7, 0.35, 0.5, 0.55, True, True, True, True, True, 0.25, True)
 
     theme = gr.themes.Soft(
         primary_hue=gr.themes.colors.orange,
@@ -483,6 +488,10 @@ def main():
                             value=True,
                             label="统计主色前过滤脸部/四肢肤色",
                         )
+                    dedup_checkbox = gr.Checkbox(
+                        value=True,
+                        label="跨模型去重：旧配饰框与 YOLO 框重叠时保留 YOLO 框",
+                    )
                 with gr.Row():
                     run_button = gr.Button("开始解析", variant="primary", scale=2)
                 gr.Examples(
@@ -532,7 +541,7 @@ def main():
             inputs=[
                 image_input, score_slider, adaptive_ratio, nms_slider, accessory_slider,
                 split_slider, adaptive_checkbox, relevant_checkbox, use_pose_checkbox,
-                use_skin_checkbox, garment_checkbox, garment_slider,
+                use_skin_checkbox, garment_checkbox, garment_slider, dedup_checkbox,
             ],
             outputs=[
                 summary, fusion_output, panel_output, detection_output,

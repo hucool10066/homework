@@ -27,12 +27,13 @@
 - 训练数据来自 Fashionpedia 官方标注；1000 张固定留出的官方 val 子集作为测试集（官方 test 标注不公开）。
 - 这次训练 5 epochs；1000 张测试集 **mAP50=0.581、mAP50-95=0.468**。权重随仓库提供：`models/fashionpedia_yolo11s.pt`。
 - Faster R-CNN 的人物/旧配饰分支仍保留；YOLO 新增的服装/配饰框使用 `role=garment` 或 `accessory`，JSON 中 `models.garment_detector` 记录该模型。
-- Web 界面新增“启用 YOLO11s 服装检测”和“服装检测分数下限”；CLI 新增 `--no-garment`、`--garment-threshold`、`--garment-iou`；没有 Ultralytics 时会自动退回原来的 Faster R-CNN 人物/配饰检测。
+- **跨模型去重**：旧 Faster R-CNN 的 `tie / backpack / handbag / suitcase` 与 YOLO 的同类/包类框（`tie / bag_wallet`）在 IoU ≥ 0.5 时保留 YOLO 框并删除旧框，避免同一目标重复显示；Web、CLI（`--no-dedup`）和 JSON 都记录该开关。
+- Web 界面新增“启用 YOLO11s 服装检测”“服装检测分数下限”和“跨模型去重”；CLI 新增 `--no-garment`、`--garment-threshold`、`--garment-iou`、`--no-dedup`、`--dedup-iou`；没有 Ultralytics 时会自动退回原来的 Faster R-CNN 人物/配饰检测。
 
 ## 功能特点
 
 - **多模型协同推理**：Faster R-CNN（ResNet-50-FPN，COCO 预训练）负责人物/旧配饰；YOLO11s（Fashionpedia 微调）负责 27 类服装/时尚配饰；DeepLabV3（ResNet-50，PASCAL VOC 预训练）负责逐像素人体前景分割。
-- **自适应检测后处理**：Faster R-CNN 按类别计算自适应阈值、执行类内 NMS；人物与旧配饰使用不同分数下限；YOLO11s 使用独立的置信度阈值与 NMS IoU；结果输出 `role=primary/accessory/garment` 字段。
+- **自适应检测后处理**：Faster R-CNN 按类别计算自适应阈值、执行类内 NMS；人物与旧配饰使用不同分数下限；YOLO11s 使用独立的置信度阈值与 NMS IoU；结果输出 `role=primary/accessory/garment` 字段；旧配饰与 YOLO 同类框执行跨模型去重（保留 YOLO 框）。
 - **姿态腰线区域估计**：用 MediaPipe Pose 的左右肩点、左右髋点划分上身/下身；这仍是课程演示用的近似，不是服装部件语义分割。
 - **肤色感知的主色统计**：在掩码与区域内排除脸部/四肢的肤色像素后，对剩余像素做自适应 K 的 k-means，输出颜色名称、HEX、RGB 与占比。
 - **多层次可视化**：单张融合图、2×2 对比面板（原图 / 检测 / 分割 / 融合）、批量总览画廊。
@@ -47,13 +48,13 @@
 
 | 图片 | 检测数量 | 最高人物分数 | 人体掩码占比 | 掩码置信度 | 单张总耗时 (s)* |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `01_urban_leather.jpg` | 5 | 0.9993 | 13.2% | 0.951 | 2.68 |
-| `02_studio_leather.jpg` | 4 | 0.9973 | 37.7% | 0.958 | 1.13 |
-| `03_green_coat.jpg` | 5 | 0.9955 | 31.9% | 0.890 | 1.22 |
-| `04_flowing_gown.jpg` | 4 | 0.9797 | 30.4% | 0.861 | 1.15 |
-| `05_outdoor_style.jpg` | 5 | 0.9997 | 17.5% | 0.960 | 1.14 |
+| `01_urban_leather.jpg` | 5 | 0.9993 | 13.2% | 0.951 | 4.22 |
+| `02_studio_leather.jpg` | 4 | 0.9973 | 37.7% | 0.958 | 1.91 |
+| `03_green_coat.jpg` | 5 | 0.9955 | 31.9% | 0.890 | 2.15 |
+| `04_flowing_gown.jpg` | 4 | 0.9797 | 30.4% | 0.861 | 1.99 |
+| `05_outdoor_style.jpg` | 5 | 0.9997 | 17.5% | 0.960 | 1.76 |
 
-\* CLI 单张总耗时，包含 Faster R-CNN + YOLO11s 检测、分割、关键点、主色统计、可视化与写盘；01 号包含本次进程首次初始化 MediaPipe 模型的开销，约 1 秒。后续 4 张在 GPU 上稳定在约 1.1–1.3 秒；系统 Python CPU 环境启用 YOLO 时约 5–6 秒/张，禁用服装检测时约 2.7–4.3 秒/张。Web 演示中，同一张图只调整阈值/NMS/分界比例时，原始推理、YOLO 服装检测与关键点结果命中缓存，只需重新做后处理与主色统计。
+\* CLI 单张总耗时，包含 Faster R-CNN + YOLO11s 检测、分割、关键点、主色统计、可视化与写盘；01 号包含本次进程首次初始化 MediaPipe 模型的开销，约 1 秒。后续 4 张在 GPU 上约 1.8–2.2 秒；系统 Python CPU 环境启用 YOLO 时约 5–6 秒/张，禁用服装检测时约 2.7–4.3 秒/张。Web 演示中，同一张图只调整阈值/NMS/分界比例时，原始推理、YOLO 服装检测与关键点结果命中缓存，只需重新做后处理与主色统计。
 
 与优化前的同一批图片相比：
 
@@ -175,7 +176,7 @@ Windows 下也可以双击项目根目录的 `run_web_demo.bat`；它会优先�
 - 首次打开页面会自动载入 01 号示例图并生成一次结果，便于确认环境正常。
 - 支持上传图片、粘贴图片，或点击 5 张示例图片载入。
 - 基础控制：Faster R-CNN 分数下限、YOLO11s 服装检测开关与分数下限、关键点回退时的分界比例、是否只保留 COCO 时尚类别。
-- 高级参数（折叠面板）：自适应阈值比例、Faster R-CNN NMS IoU、旧配饰分数下限、是否启用自适应阈值、是否使用 MediaPipe 肩/髋关键点腰线、是否在统计主色前过滤脸部/四肢肤色。
+- 高级参数（折叠面板）：自适应阈值比例、Faster R-CNN NMS IoU、旧配饰分数下限、是否启用自适应阈值、是否使用 MediaPipe 肩/髋关键点腰线、是否在统计主色前过滤脸部/四肢肤色、是否启用跨模型去重。
 - 右侧可以切换融合结果、2×2 对比面板、检测/分割、JSON 元数据和结果文件下载。
 - 结果文件保存在 `web_outputs/`（该目录已加入 `.gitignore`）。
 - 第一次请求会加载 MediaPipe 模型；之后同一张图片的 Faster R-CNN/DeepLabV3 原始输出、YOLO 服装检测结果和关键点结果会缓存，调整阈值、NMS、分界比例、服装检测开关与阈值、肤色过滤时可以快速重新计算后处理与主色。
@@ -258,6 +259,8 @@ python -m src.fashion_demo --input examples --output results
 | `--garment-threshold` | `0.25` | YOLO11s 服装/配饰检测的置信度阈值 |
 | `--garment-iou` | `0.5` | YOLO11s 的 NMS IoU 阈值 |
 | `--garment-model` | 自动 | 自定义 YOLO 权重路径（默认 `models/fashionpedia_yolo11s.pt`） |
+| `--no-dedup` | 关闭 | 关闭跨模型配饰去重（默认开启，保留 YOLO 框） |
+| `--dedup-iou` | `0.5` | 跨模型配饰去重的 IoU 阈值 |
 | `--split-ratio` | `0.55` | 关键点回退时的人体外接框内上/下身比例 |
 | `--input-short-side` | `520` | 检测/分割共享输入的短边 |
 | `--input-max-side` | `1333` | 共享输入的长边上限 |
@@ -288,8 +291,8 @@ results/
 JSON 顶层字段包括：`image_size`、`device`、`models`、`settings`、`detections`、`pose`、`segmentation`、`analysis`、`timings_seconds`、`outputs`。其中：
 
 - `detections[*].role`：`primary`（person）/ `accessory`（旧配饰与 YOLO 配饰）/ `garment`（YOLO 服装）/ `other`；YOLO 检测框带 `source=fashionpedia_yolo11s`。
-- `models`：包含两个 torchvision 模型信息，以及 `garment_detector`、`garment_weights`、`garment_classes`（YOLO 服装检测器信息）。
-- `settings`：还包含 `use_garment`、`garment_threshold`、`garment_iou`、`garment_max_det`。
+- `models`：包含两个 torchvision 模型信息，以及 `garment_detector`、`garment_weights`、`garment_classes`（YOLO 服装检测器信息）和 `cross_model_dedup` 状态。
+- `settings`：还包含 `use_garment`、`garment_threshold`、`garment_iou`、`garment_max_det`、`dedup_cross_model`、`dedup_iou`。
 - `segmentation.processing`：原始/清理后掩码占比、闭运算核、开运算核、连通域数量与最近邻放大标记。
 - `analysis.region_source`：`pose_keypoints` 或 `geometry`；`upper_span_y` / `lower_span_y` 给出实际上下界；`shoulder_y` / `hip_y` 记录使用的像素坐标。
 - `analysis.upper/lower.k`、`silhouette`、`skin_removed_ratio`：自适应 K、轮廓系数、肤色剔除比例。
@@ -342,9 +345,9 @@ fashion-vision-demo/
 4. **掩码可能包含非服装区域**：`person` 掩码覆盖皮肤、头发、手、鞋以及部分随身物品和背景织物，主色统计会被这些区域影响；`--no-pose` 时统计会包含皮肤。
 5. **NMS 与阈值是权衡**：IoU 0.35 可以消除 04 号图的重复人物框，但也会合并真正重叠的两个人；自适应阈值下限也需要按数据调整。
 6. **定量评估范围**：训练分支已在 1000 张 held-out Fashionpedia test 上计算 mAP；5 张演示示例没有人工标注，主演示的结果分析仍以定性观察和耗时统计为主。
-7. **速度与精度**：在 RTX 4060 Laptop 上 5 张示例约 1.1–1.3 秒/张；系统 Python 的 CPU 环境启用 YOLO 时约 5–6 秒/张，禁用服装检测时约 2.7–4.3 秒/张。YOLO11s 对稀有类别和小配饰的 AP 仍低于 `dress`/`pants`/`shoe` 等大类。
+7. **速度与精度**：在 RTX 4060 Laptop 上 5 张示例约 1.8–2.2 秒/张（首张含初始化约 4.2 秒）；系统 Python 的 CPU 环境启用 YOLO 时约 5–6 秒/张，禁用服装检测时约 2.7–4.3 秒/张。YOLO11s 对稀有类别和小配饰的 AP 仍低于 `dress`/`pants`/`shoe` 等大类。
 8. **第三方遥测**：MediaPipe Tasks 可能发送匿名性能/使用统计（不上传图像）；使用 `--no-pose` 可完全避免加载 MediaPipe 运行时。
-9. **跨模型框未去重、未与原人物实例绑定**：旧 Faster R-CNN 配饰框与 YOLO 服装/配饰框可能在同一物体上同时出现；YOLO 是整图检测，没有与某个人物框一一绑定，多人场景中的服装类别和上下身主色仍不是实例级对应关系。
+9. **去重范围有限、未与原人物实例绑定**：跨模型去重只覆盖旧 `tie / backpack / handbag / suitcase` 与 YOLO `tie / bag_wallet` 在 IoU ≥ 0.5 时的重叠，其他语义重叠（如 `dress` 与 `skirt`）不会合并；YOLO 是整图检测，没有与某个人物框一一绑定，多人场景中的服装类别和上下身主色仍不是实例级对应关系。
 
 ## 服装检测模型训练（已训练并接入）
 
@@ -358,7 +361,7 @@ fashion-vision-demo/
 
 ## 可改进方向
 
-- 继续训练 YOLO11s（更多 epochs）或换用 YOLO11m，提升服装类别 mAP；为旧 Faster R-CNN 配饰框与 YOLO 服装框做跨模型去重，并把服装框与人物实例绑定。
+- 继续训练 YOLO11s（更多 epochs）或换用 YOLO11m，提升服装类别 mAP；把服装框与人物实例绑定，并扩展跨模型去重规则（例如包类与更多配饰类别）。
 - 引入服装部件分割（如 Mask R-CNN、SegFormer、SCHP 等）和 Fashionpedia 的 46 类/属性标注，从“类别框 + person 掩码”进一步走向部件级解析。
 - 用多人姿态（MMPose / RTMPose）为每个检测人物分别计算腰线，并结合检测框做实例级掩码与肤色范围。
 - 用更可靠的人脸/皮肤分割模型或可学习的肤色分类器替代 HSV/YCrCb 启发式，避免米色衣物被误删。

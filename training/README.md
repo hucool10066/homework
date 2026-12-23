@@ -155,7 +155,7 @@ python training\predict_yolo.py --weights training\runs\fashionpedia_yolo11s\wei
 ## 6. 后续可继续做的事
 
 1. 继续训练更多轮次（本次 5 epochs）或改用 YOLO11m，以获得更高 mAP。
-2. 为旧 Faster R-CNN 配饰框与 YOLO 服装框做跨模型去重，并把服装框与人物实例绑定。
+2. 跨模型配饰去重已实现（旧 `tie/backpack/handbag/suitcase` 与 YOLO `tie/bag_wallet` 重叠时保留 YOLO 框）；仍可扩展去重规则，并把服装框与人物实例绑定。
 3. 权重已经复制到 `models/fashionpedia_yolo11s.pt` 并接入主演示；训练数据、`.venv-train` 和 `training/runs/` 仍保留在本机，不提交 Git。
 
 ## 测试集标注说明
