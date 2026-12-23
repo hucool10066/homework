@@ -12,3 +12,6 @@ Thumbs.db
 *.log
 web_outputs/
 inline_figures/
+datasets/
+training/runs/
+.venv-train/

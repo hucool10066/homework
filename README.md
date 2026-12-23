@@ -4,7 +4,7 @@
 >
 > 公开仓库：<https://github.com/hucool10066/homework>
 
-输入一张时尚图片，系统完成 **人物/配饰检测**、**人体前景分割**、**姿态关键点腰线估计**、**上身/下身区域主色统计**，并输出融合图、2×2 对比面板与结构化 JSON。项目不训练新模型，重点是把 Faster R-CNN、DeepLabV3、MediaPipe Pose 与工程优化整合成一个可复现、可演示、可分析的完整系统。
+输入一张时尚图片，系统完成 **人物/配饰检测**、**人体前景分割**、**姿态关键点腰线估计**、**上身/下身区域主色统计**，并输出融合图、2×2 对比面板与结构化 JSON。主演示不训练新模型，重点是把 Faster R-CNN、DeepLabV3、MediaPipe Pose 与工程优化整合成一个可复现、可演示、可分析的完整系统；另外新增了 `training/` 分支，用 Fashionpedia 和 YOLO11 训练真正输出上衣/裙装/鞋包类别的服装检测器（见 [training/README.md](training/README.md)）。
 
 ![批量演示结果](results/gallery.jpg)
 
@@ -279,6 +279,7 @@ fashion-vision-demo/
 ├─ models/                         # 随仓库提供的 MediaPipe pose/face 模型与来源说明
 ├─ results/                        # 已运行的示例结果（可直接查看）
 ├─ tools/                          # 生成流程图等辅助脚本
+├─ training/                       # Fashionpedia + YOLO11 服装检测训练分支
 └─ src/
    └─ fashion_demo/
       ├─ analyzer.py               # 高层编排、缓存、随机种子、JSON 记录
@@ -310,6 +311,16 @@ fashion-vision-demo/
 7. **速度与精度**：CPU 热启动分析约 2.6–3.3 秒/张，距离实时交互仍有差距；CUDA + FP16 路径未在本机 CPU-only 环境实测，需在 GPU 上验证数值与速度。
 8. **第三方遥测**：MediaPipe Tasks 可能发送匿名性能/使用统计（不上传图像）；使用 `--no-pose` 可完全避免加载 MediaPipe 运行时。
 
+## 服装检测模型训练（新增）
+
+为了从“只能检测 person”走向真正的服装类别检测，仓库新增了 [training/README.md](training/README.md) 训练分支：
+
+- **数据集**：官方 Fashionpedia。从有标注的 validation split（1158 张）中用固定种子 42 抽取 **1000 张测试集**，覆盖 27 个 main apparel 类别、4038 个 bbox；测试标注保存在 `training/manifests/`，图片放在不提交 Git 的 `datasets/`。
+- **模型**：YOLO11s（COCO 预训练，Ultralytics），可通过 `--model yolo11m.pt` 选用更大模型。
+- **代码**：已包含下载、YOLO 格式转换、训练、测试集评估和推理脚本。
+- **当前状态**：1000 张测试集已生成本地；`.venv-train` 已安装 Ultralytics 并完成小样本 CPU 冒烟测试；官方 train 文件（约 3.9 GB）尚未下载，CUDA 版 torch 尚未安装，完整训练还未开始。
+- 官方 test 标注未公开，所以这里的“test”是官方 val 中固定留出的 1000 张带标签子集；详见训练目录说明。
+
 ## 可改进方向
 
 - 换用 Fashionpedia / DeepFashion2 / ModaNet 上训练的检测与人体解析模型（如 Mask R-CNN、SegFormer、SCHP 等），真正区分上衣/裤装/裙装/鞋包。
@@ -335,6 +346,7 @@ git pull
 - 示例图片来自 Pexels，遵循 [Pexels License](https://www.pexels.com/license/)，摄影者与原始页面见 [examples/SOURCES.md](examples/SOURCES.md)。
 - 预训练权重来自 torchvision 官方模型库，遵循其各自的开源许可。
 - `models/` 中的 MediaPipe Pose Landmarker Lite 与 BlazeFace Short-Range 模型来自 MediaPipe Models，按 Apache License 2.0 使用；来源链接与隐私说明见 [models/ATTRIBUTION.md](models/ATTRIBUTION.md)。
+- 训练分支使用的 Fashionpedia 标注/本体采用 CC BY 4.0，图片版权遵循原始 Flickr/Unsplash/Pexels 等来源条款；训练图片保存在本地 `datasets/`，不提交到仓库，详见 [training/README.md](training/README.md)。
 
 ## 参考
 

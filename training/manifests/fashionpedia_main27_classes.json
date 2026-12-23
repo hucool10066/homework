@@ -1,0 +1,191 @@
+[
+  {
+    "yolo_id": 0,
+    "class_name": "shirt_blouse",
+    "original_id": 0,
+    "original_name": "shirt, blouse",
+    "supercategory": "upperbody"
+  },
+  {
+    "yolo_id": 1,
+    "class_name": "top_t_shirt_sweatshirt",
+    "original_id": 1,
+    "original_name": "top, t-shirt, sweatshirt",
+    "supercategory": "upperbody"
+  },
+  {
+    "yolo_id": 2,
+    "class_name": "sweater",
+    "original_id": 2,
+    "original_name": "sweater",
+    "supercategory": "upperbody"
+  },
+  {
+    "yolo_id": 3,
+    "class_name": "cardigan",
+    "original_id": 3,
+    "original_name": "cardigan",
+    "supercategory": "upperbody"
+  },
+  {
+    "yolo_id": 4,
+    "class_name": "jacket",
+    "original_id": 4,
+    "original_name": "jacket",
+    "supercategory": "upperbody"
+  },
+  {
+    "yolo_id": 5,
+    "class_name": "vest",
+    "original_id": 5,
+    "original_name": "vest",
+    "supercategory": "upperbody"
+  },
+  {
+    "yolo_id": 6,
+    "class_name": "pants",
+    "original_id": 6,
+    "original_name": "pants",
+    "supercategory": "lowerbody"
+  },
+  {
+    "yolo_id": 7,
+    "class_name": "shorts",
+    "original_id": 7,
+    "original_name": "shorts",
+    "supercategory": "lowerbody"
+  },
+  {
+    "yolo_id": 8,
+    "class_name": "skirt",
+    "original_id": 8,
+    "original_name": "skirt",
+    "supercategory": "lowerbody"
+  },
+  {
+    "yolo_id": 9,
+    "class_name": "coat",
+    "original_id": 9,
+    "original_name": "coat",
+    "supercategory": "wholebody"
+  },
+  {
+    "yolo_id": 10,
+    "class_name": "dress",
+    "original_id": 10,
+    "original_name": "dress",
+    "supercategory": "wholebody"
+  },
+  {
+    "yolo_id": 11,
+    "class_name": "jumpsuit",
+    "original_id": 11,
+    "original_name": "jumpsuit",
+    "supercategory": "wholebody"
+  },
+  {
+    "yolo_id": 12,
+    "class_name": "cape",
+    "original_id": 12,
+    "original_name": "cape",
+    "supercategory": "wholebody"
+  },
+  {
+    "yolo_id": 13,
+    "class_name": "glasses",
+    "original_id": 13,
+    "original_name": "glasses",
+    "supercategory": "head"
+  },
+  {
+    "yolo_id": 14,
+    "class_name": "hat",
+    "original_id": 14,
+    "original_name": "hat",
+    "supercategory": "head"
+  },
+  {
+    "yolo_id": 15,
+    "class_name": "headband_head_covering_hair_accessory",
+    "original_id": 15,
+    "original_name": "headband, head covering, hair accessory",
+    "supercategory": "head"
+  },
+  {
+    "yolo_id": 16,
+    "class_name": "tie",
+    "original_id": 16,
+    "original_name": "tie",
+    "supercategory": "neck"
+  },
+  {
+    "yolo_id": 17,
+    "class_name": "glove",
+    "original_id": 17,
+    "original_name": "glove",
+    "supercategory": "arms and hands"
+  },
+  {
+    "yolo_id": 18,
+    "class_name": "watch",
+    "original_id": 18,
+    "original_name": "watch",
+    "supercategory": "arms and hands"
+  },
+  {
+    "yolo_id": 19,
+    "class_name": "belt",
+    "original_id": 19,
+    "original_name": "belt",
+    "supercategory": "waist"
+  },
+  {
+    "yolo_id": 20,
+    "class_name": "leg_warmer",
+    "original_id": 20,
+    "original_name": "leg warmer",
+    "supercategory": "legs and feet"
+  },
+  {
+    "yolo_id": 21,
+    "class_name": "tights_stockings",
+    "original_id": 21,
+    "original_name": "tights, stockings",
+    "supercategory": "legs and feet"
+  },
+  {
+    "yolo_id": 22,
+    "class_name": "sock",
+    "original_id": 22,
+    "original_name": "sock",
+    "supercategory": "legs and feet"
+  },
+  {
+    "yolo_id": 23,
+    "class_name": "shoe",
+    "original_id": 23,
+    "original_name": "shoe",
+    "supercategory": "legs and feet"
+  },
+  {
+    "yolo_id": 24,
+    "class_name": "bag_wallet",
+    "original_id": 24,
+    "original_name": "bag, wallet",
+    "supercategory": "others"
+  },
+  {
+    "yolo_id": 25,
+    "class_name": "scarf",
+    "original_id": 25,
+    "original_name": "scarf",
+    "supercategory": "others"
+  },
+  {
+    "yolo_id": 26,
+    "class_name": "umbrella",
+    "original_id": 26,
+    "original_name": "umbrella",
+    "supercategory": "others"
+  }
+]

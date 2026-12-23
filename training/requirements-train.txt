@@ -1,0 +1,3 @@
+# Install CUDA torch / torchvision first for GPU training; see training/README.md.
+# This file intentionally does not pin torch so it uses whichever CUDA build is active.
+ultralytics>=8.4.0,<9.0.0
