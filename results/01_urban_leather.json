@@ -3,7 +3,7 @@
   "image_name": "01_urban_leather.jpg",
   "image_size": {
     "width": 1200,
-    "height": 2401
+    "height": 2192
   },
   "device": "cuda",
   "models": {
@@ -59,37 +59,49 @@
     {
       "label": "person",
       "label_zh": "人物",
-      "score": 0.9993,
+      "score": 0.9998,
       "box_xyxy": [
-        216.96,
-        640.8,
-        792.08,
-        2032.62
+        471.45,
+        738.64,
+        856.63,
+        1850.65
       ],
       "role": "primary"
     },
     {
       "label": "shoe",
       "label_zh": "鞋",
-      "score": 0.9286,
+      "score": 0.8804,
       "box_xyxy": [
-        216.66,
-        1505.25,
-        438.59,
-        1988.98
+        712.66,
+        1503.58,
+        803.3,
+        1842.97
       ],
       "role": "garment",
       "source": "fashionpedia_yolo11s"
     },
     {
+      "label": "handbag",
+      "label_zh": "手提包",
+      "score": 0.8777,
+      "box_xyxy": [
+        566.82,
+        928.27,
+        801.65,
+        1298.37
+      ],
+      "role": "accessory"
+    },
+    {
       "label": "shoe",
       "label_zh": "鞋",
-      "score": 0.8807,
+      "score": 0.8613,
       "box_xyxy": [
-        395.0,
-        1473.21,
-        613.84,
-        1965.5
+        467.58,
+        1505.62,
+        580.58,
+        1841.95
       ],
       "role": "garment",
       "source": "fashionpedia_yolo11s"
@@ -97,301 +109,308 @@
     {
       "label": "jacket",
       "label_zh": "夹克",
-      "score": 0.6077,
+      "score": 0.65,
       "box_xyxy": [
-        363.58,
-        802.12,
-        732.12,
-        1377.05
+        513.97,
+        891.72,
+        857.45,
+        1312.57
       ],
       "role": "garment",
       "source": "fashionpedia_yolo11s"
     },
     {
-      "label": "shorts",
-      "label_zh": "短裤",
-      "score": 0.5959,
+      "label": "skirt",
+      "label_zh": "半身裙",
+      "score": 0.5617,
       "box_xyxy": [
-        507.15,
-        1116.03,
-        800.17,
-        1353.6
+        553.11,
+        1150.94,
+        830.28,
+        1339.6
       ],
       "role": "garment",
       "source": "fashionpedia_yolo11s"
     }
   ],
-  "detection_count": 5,
+  "detection_count": 6,
   "pose": {
     "pose_available": true,
-    "face_available": false,
+    "face_available": true,
     "backend": "mediapipe tasks (pose_landmarker_lite + blaze_face_short_range)",
     "error": null,
     "keypoints": {
       "nose": {
-        "x": 340.85,
-        "y": 796.79,
-        "z": -0.3826,
-        "visibility": 1.0,
-        "presence": 1.0
+        "x": 723.75,
+        "y": 861.61,
+        "z": -0.6045,
+        "visibility": 0.9996,
+        "presence": 0.9989
       },
       "left_eye_inner": {
-        "x": 363.14,
-        "y": 767.0,
-        "z": -0.3792,
-        "visibility": 1.0,
-        "presence": 0.9999
+        "x": 738.06,
+        "y": 843.71,
+        "z": -0.5743,
+        "visibility": 0.9991,
+        "presence": 0.9983
       },
       "left_eye": {
-        "x": 374.19,
-        "y": 765.19,
-        "z": -0.3791,
-        "visibility": 0.9999,
-        "presence": 0.9999
+        "x": 744.25,
+        "y": 845.36,
+        "z": -0.5743,
+        "visibility": 0.9989,
+        "presence": 0.9983
       },
       "left_eye_outer": {
-        "x": 385.91,
-        "y": 763.58,
-        "z": -0.3791,
-        "visibility": 0.9999,
-        "presence": 0.9999
+        "x": 749.89,
+        "y": 846.95,
+        "z": -0.5743,
+        "visibility": 0.999,
+        "presence": 0.9982
       },
       "right_eye_inner": {
-        "x": 341.75,
-        "y": 769.93,
-        "z": -0.3422,
-        "visibility": 1.0,
-        "presence": 0.9999
+        "x": 716.06,
+        "y": 838.4,
+        "z": -0.5888,
+        "visibility": 0.9991,
+        "presence": 0.9982
       },
       "right_eye": {
-        "x": 337.79,
-        "y": 769.9,
-        "z": -0.3425,
-        "visibility": 0.9999,
-        "presence": 0.9999
+        "x": 707.32,
+        "y": 836.09,
+        "z": -0.5889,
+        "visibility": 0.999,
+        "presence": 0.9981
       },
       "right_eye_outer": {
-        "x": 333.41,
-        "y": 769.99,
-        "z": -0.3426,
-        "visibility": 0.9999,
-        "presence": 0.9999
+        "x": 698.96,
+        "y": 833.73,
+        "z": -0.5889,
+        "visibility": 0.999,
+        "presence": 0.998
       },
       "left_ear": {
-        "x": 413.44,
-        "y": 774.37,
-        "z": -0.2752,
-        "visibility": 0.9999,
-        "presence": 0.9999
+        "x": 748.81,
+        "y": 851.82,
+        "z": -0.3463,
+        "visibility": 0.9979,
+        "presence": 0.998
       },
       "right_ear": {
-        "x": 344.59,
-        "y": 777.27,
-        "z": -0.1224,
-        "visibility": 0.9999,
-        "presence": 0.9998
+        "x": 679.56,
+        "y": 835.43,
+        "z": -0.4183,
+        "visibility": 0.9984,
+        "presence": 0.9976
       },
       "mouth_left": {
-        "x": 363.93,
-        "y": 821.3,
-        "z": -0.338,
-        "visibility": 0.9996,
-        "presence": 0.9995
+        "x": 728.56,
+        "y": 884.85,
+        "z": -0.5124,
+        "visibility": 0.9993,
+        "presence": 0.999
       },
       "mouth_right": {
-        "x": 338.62,
-        "y": 822.02,
-        "z": -0.2931,
-        "visibility": 0.9995,
-        "presence": 0.9995
+        "x": 702.01,
+        "y": 878.68,
+        "z": -0.5333,
+        "visibility": 0.9994,
+        "presence": 0.9991
       },
       "left_shoulder": {
-        "x": 484.3,
-        "y": 892.09,
-        "z": -0.3515,
-        "visibility": 0.9996,
-        "presence": 0.9994
-      },
-      "right_shoulder": {
-        "x": 379.17,
-        "y": 928.98,
-        "z": 0.1395,
-        "visibility": 0.9986,
+        "x": 773.16,
+        "y": 970.28,
+        "z": -0.1649,
+        "visibility": 0.9999,
         "presence": 0.9995
       },
-      "left_elbow": {
-        "x": 512.79,
-        "y": 1168.35,
-        "z": -0.3784,
-        "visibility": 0.9571,
+      "right_shoulder": {
+        "x": 587.16,
+        "y": 943.28,
+        "z": -0.2476,
+        "visibility": 0.9999,
         "presence": 0.9994
       },
+      "left_elbow": {
+        "x": 808.92,
+        "y": 1137.31,
+        "z": -0.0318,
+        "visibility": 0.9748,
+        "presence": 0.9991
+      },
       "right_elbow": {
-        "x": 416.9,
-        "y": 1118.32,
-        "z": 0.2184,
-        "visibility": 0.1968,
-        "presence": 0.9996
-      },
-      "left_wrist": {
-        "x": 473.15,
-        "y": 1367.31,
-        "z": -0.3044,
-        "visibility": 0.8773,
-        "presence": 0.9979
-      },
-      "right_wrist": {
-        "x": 423.06,
-        "y": 1247.99,
-        "z": 0.112,
-        "visibility": 0.2012,
-        "presence": 0.9977
-      },
-      "left_pinky": {
-        "x": 457.75,
-        "y": 1422.1,
-        "z": -0.3597,
-        "visibility": 0.8138,
-        "presence": 0.9954
-      },
-      "right_pinky": {
-        "x": 418.26,
-        "y": 1294.54,
-        "z": 0.0929,
-        "visibility": 0.201,
-        "presence": 0.9951
-      },
-      "left_index": {
-        "x": 438.38,
-        "y": 1414.22,
-        "z": -0.3546,
-        "visibility": 0.818,
-        "presence": 0.9956
-      },
-      "right_index": {
-        "x": 424.88,
-        "y": 1285.9,
-        "z": 0.0547,
-        "visibility": 0.2056,
-        "presence": 0.9957
-      },
-      "left_thumb": {
-        "x": 448.56,
-        "y": 1397.73,
-        "z": -0.2991,
-        "visibility": 0.8033,
-        "presence": 0.9966
-      },
-      "right_thumb": {
-        "x": 433.09,
-        "y": 1273.07,
-        "z": 0.0916,
-        "visibility": 0.2058,
-        "presence": 0.9967
-      },
-      "left_hip": {
-        "x": 679.17,
-        "y": 1250.56,
-        "z": -0.1669,
-        "visibility": 0.9998,
-        "presence": 0.9999
-      },
-      "right_hip": {
-        "x": 582.64,
-        "y": 1259.09,
-        "z": 0.1672,
-        "visibility": 0.9997,
-        "presence": 0.9999
-      },
-      "left_knee": {
-        "x": 430.54,
-        "y": 1469.42,
-        "z": -0.4006,
-        "visibility": 0.9291,
+        "x": 540.67,
+        "y": 1108.69,
+        "z": -0.1626,
+        "visibility": 0.9746,
         "presence": 0.9985
       },
+      "left_wrist": {
+        "x": 827.89,
+        "y": 1285.07,
+        "z": -0.1798,
+        "visibility": 0.9586,
+        "presence": 0.9972
+      },
+      "right_wrist": {
+        "x": 548.83,
+        "y": 1253.48,
+        "z": -0.2534,
+        "visibility": 0.9562,
+        "presence": 0.9958
+      },
+      "left_pinky": {
+        "x": 837.8,
+        "y": 1326.17,
+        "z": -0.2261,
+        "visibility": 0.9248,
+        "presence": 0.9949
+      },
+      "right_pinky": {
+        "x": 552.96,
+        "y": 1301.13,
+        "z": -0.2943,
+        "visibility": 0.9238,
+        "presence": 0.9928
+      },
+      "left_index": {
+        "x": 822.81,
+        "y": 1325.35,
+        "z": -0.2869,
+        "visibility": 0.9301,
+        "presence": 0.995
+      },
+      "right_index": {
+        "x": 566.54,
+        "y": 1300.74,
+        "z": -0.3499,
+        "visibility": 0.9294,
+        "presence": 0.9936
+      },
+      "left_thumb": {
+        "x": 818.61,
+        "y": 1315.85,
+        "z": -0.2063,
+        "visibility": 0.9272,
+        "presence": 0.996
+      },
+      "right_thumb": {
+        "x": 567.77,
+        "y": 1285.75,
+        "z": -0.2733,
+        "visibility": 0.9184,
+        "presence": 0.9945
+      },
+      "left_hip": {
+        "x": 749.29,
+        "y": 1248.74,
+        "z": 0.0122,
+        "visibility": 0.9996,
+        "presence": 0.9992
+      },
+      "right_hip": {
+        "x": 632.33,
+        "y": 1260.48,
+        "z": -0.0124,
+        "visibility": 0.9994,
+        "presence": 0.9991
+      },
+      "left_knee": {
+        "x": 748.05,
+        "y": 1491.81,
+        "z": -0.0581,
+        "visibility": 0.9806,
+        "presence": 0.9953
+      },
       "right_knee": {
-        "x": 387.93,
-        "y": 1491.79,
-        "z": -0.0529,
-        "visibility": 0.5647,
-        "presence": 0.9984
+        "x": 544.71,
+        "y": 1496.01,
+        "z": -0.0845,
+        "visibility": 0.9774,
+        "presence": 0.9954
       },
       "left_ankle": {
-        "x": 530.21,
-        "y": 1803.86,
-        "z": -0.3454,
-        "visibility": 0.8834,
-        "presence": 0.9871
+        "x": 762.64,
+        "y": 1726.43,
+        "z": 0.1589,
+        "visibility": 0.96,
+        "presence": 0.9823
       },
       "right_ankle": {
-        "x": 399.09,
-        "y": 1834.44,
-        "z": -0.0974,
-        "visibility": 0.6428,
-        "presence": 0.9859
+        "x": 499.07,
+        "y": 1734.87,
+        "z": 0.0788,
+        "visibility": 0.9688,
+        "presence": 0.981
       },
       "left_heel": {
-        "x": 583.17,
-        "y": 1852.78,
-        "z": -0.3367,
-        "visibility": 0.8798,
-        "presence": 0.9741
+        "x": 756.36,
+        "y": 1749.96,
+        "z": 0.1709,
+        "visibility": 0.7096,
+        "presence": 0.9725
       },
       "right_heel": {
-        "x": 444.23,
-        "y": 1881.78,
-        "z": -0.1079,
-        "visibility": 0.6901,
-        "presence": 0.9761
+        "x": 502.95,
+        "y": 1755.09,
+        "z": 0.0827,
+        "visibility": 0.7108,
+        "presence": 0.9728
       },
       "left_foot_index": {
-        "x": 416.22,
-        "y": 1968.54,
-        "z": -0.4038,
-        "visibility": 0.8635,
-        "presence": 0.9523
+        "x": 750.96,
+        "y": 1825.36,
+        "z": -0.0349,
+        "visibility": 0.9401,
+        "presence": 0.9477
       },
       "right_foot_index": {
-        "x": 266.48,
-        "y": 1959.42,
-        "z": -0.1975,
-        "visibility": 0.6521,
-        "presence": 0.9428
+        "x": 497.82,
+        "y": 1821.95,
+        "z": -0.1483,
+        "visibility": 0.9453,
+        "presence": 0.9361
       }
     },
-    "face_boxes": []
+    "face_boxes": [
+      [
+        489.0,
+        756.0,
+        907.0,
+        1174.0
+      ]
+    ]
   },
   "segmentation": {
     "class_name": "person",
     "class_index": 15,
-    "mask_ratio": 0.1319,
-    "mask_confidence": 0.9513,
+    "mask_ratio": 0.0891,
+    "mask_confidence": 0.9565,
     "mask_bbox_xyxy": [
-      224,
-      646,
-      798,
-      1990
+      468,
+      739,
+      858,
+      1839
     ],
     "processing": {
       "nearest_neighbour_upscale": true,
       "morphology_applied": true,
-      "raw_mask_ratio": 0.1276,
+      "raw_mask_ratio": 0.0891,
       "backend": "opencv",
       "close_kernel": 5,
       "open_kernel": 3,
       "components_before": 1,
       "components_after": 1,
-      "mask_ratio": 0.1319
+      "mask_ratio": 0.0891
     }
   },
   "analysis": {
-    "mask_ratio": 0.1319,
+    "mask_ratio": 0.0891,
     "bbox_xyxy": [
-      224,
-      646,
-      798,
-      1990
+      468,
+      739,
+      858,
+      1839
     ],
     "split_y": 1255,
     "split_ratio": 0.55,
@@ -399,105 +418,105 @@
     "foot_trim": 0.05,
     "region_source": "pose_keypoints",
     "pose_used": true,
-    "shoulder_y": 865.21,
-    "hip_y": 1254.82,
-    "effective_split_ratio": 0.4531,
-    "pose_confidence": 0.9994,
+    "shoulder_y": 921.28,
+    "hip_y": 1254.61,
+    "effective_split_ratio": 0.4691,
+    "pose_confidence": 0.9993,
     "upper_span_y": [
-      865,
+      921,
       1255
     ],
     "lower_span_y": [
       1255,
-      1923
+      1784
     ],
     "skin_filter": {
       "enabled": true,
       "used_face_boxes": true,
       "used_limb_tubes": true,
-      "arm_radius": 47.0,
-      "leg_radius": 67.2,
-      "reference_y": 190.96,
-      "reference_cr": 149.93,
-      "reference_cb": 108.26,
-      "skin_pixels": 42173
+      "arm_radius": 38.5,
+      "leg_radius": 55.0,
+      "reference_y": 135.91,
+      "reference_cr": 158.94,
+      "reference_cb": 103.22,
+      "skin_pixels": 32687
     },
     "upper": {
-      "pixel_count": 128623,
-      "garment_pixel_count": 128490,
-      "skin_removed_ratio": 0.001,
+      "pixel_count": 103094,
+      "garment_pixel_count": 102473,
+      "skin_removed_ratio": 0.006,
       "k": 2,
       "dominant_colors": [
         {
           "name": "黑色",
-          "hex": "#151512",
+          "hex": "#191916",
           "rgb": [
-            21,
-            21,
-            18
+            25,
+            25,
+            22
           ],
-          "ratio": 0.8158
+          "ratio": 0.8145
         },
         {
-          "name": "棕色",
-          "hex": "#5E554A",
+          "name": "灰色",
+          "hex": "#8C8378",
           "rgb": [
-            94,
-            85,
-            74
+            140,
+            131,
+            120
           ],
-          "ratio": 0.1842
+          "ratio": 0.1855
         }
       ],
-      "silhouette": 0.7194,
+      "silhouette": 0.6959,
       "skin_fallback": false
     },
     "lower": {
-      "pixel_count": 195623,
-      "garment_pixel_count": 157802,
-      "skin_removed_ratio": 0.1933,
+      "pixel_count": 98758,
+      "garment_pixel_count": 69801,
+      "skin_removed_ratio": 0.2932,
       "k": 2,
       "dominant_colors": [
         {
           "name": "黑色",
-          "hex": "#181714",
+          "hex": "#12110F",
           "rgb": [
-            24,
-            23,
-            20
+            18,
+            17,
+            15
           ],
-          "ratio": 0.7807
+          "ratio": 0.8123
         },
         {
           "name": "棕色",
-          "hex": "#BBA492",
+          "hex": "#C7A893",
           "rgb": [
-            187,
-            164,
-            146
+            199,
+            168,
+            147
           ],
-          "ratio": 0.2192
+          "ratio": 0.1877
         }
       ],
-      "silhouette": 0.7896,
+      "silhouette": 0.8305,
       "skin_fallback": false
     }
   },
   "timings_seconds": {
-    "preprocess": 0.018,
-    "detection": 0.725,
-    "segmentation": 0.112,
-    "garment_detection": 0.293,
+    "preprocess": 0.016,
+    "detection": 0.639,
+    "segmentation": 0.095,
+    "garment_detection": 0.285,
     "garment_cached": false,
-    "pose": 1.124,
+    "pose": 0.848,
     "detection_postprocess": 0.0,
-    "segmentation_postprocess": 0.144,
-    "analysis": 1.316,
-    "raw_inference_wall": 0.855,
+    "segmentation_postprocess": 0.096,
+    "analysis": 0.843,
+    "raw_inference_wall": 0.751,
     "inference_cached": false,
     "pose_cached": false,
-    "total": 4.221,
-    "visualization": 0.45
+    "total": 3.175,
+    "visualization": 0.322
   },
   "outputs": {
     "result": "results\\01_urban_leather_result.jpg",
